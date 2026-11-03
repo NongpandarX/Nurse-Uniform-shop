@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Branch;
 use App\Models\ChecklistSubmission;
@@ -32,6 +33,20 @@ class DashboardController extends Controller
             'pending_checklists' => ChecklistSubmission::withoutGlobalScopes()->where('status', 'submitted')->count(),
         ];
 
-        return view('admin.dashboard.index', compact('stats', 'branches', 'today'));
+        // รายการแจ้งเตือนล่าสุดของแอดมิน
+        $recentNotifications = AppNotification::where('user_id', auth()->id())
+            ->latest('id')
+            ->take(10)
+            ->get();
+
+        // สินค้าใกล้หมดและหมดสต็อกล่าสุด
+        $lowStockItems = StockLevel::withoutGlobalScopes()
+            ->whereColumn('qty', '<=', 'min_qty')
+            ->with(['branch', 'variant.product'])
+            ->orderBy('qty', 'asc')
+            ->take(10)
+            ->get();
+
+        return view('admin.dashboard.index', compact('stats', 'branches', 'today', 'recentNotifications', 'lowStockItems'));
     }
 }

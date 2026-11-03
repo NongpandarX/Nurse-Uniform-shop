@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Admin\StockCountReportController;
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\TestCheckInController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,14 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return redirect()->route('admin.dashboard');
 });
+
+// หน้าทดสอบเช็คชื่อเข้า-ออกงาน (Blade View ทดสอบพิกัดและรัศมี 50 ม.)
+Route::get('/checkin', [TestCheckInController::class, 'index'])->name('test.checkin');
+Route::post('/checkin/check-in', [TestCheckInController::class, 'checkIn'])->name('test.checkin.do');
+Route::post('/checkin/check-out', [TestCheckInController::class, 'checkOut'])->name('test.checkout.do');
+Route::post('/checkin/set-branch-location', [TestCheckInController::class, 'setBranchLocation'])->name('test.checkin.set-branch-location');
+Route::post('/checkin/reset-branch-location', [TestCheckInController::class, 'resetBranchLocation'])->name('test.checkin.reset-branch-location');
+Route::post('/checkin/set-max-accuracy', [TestCheckInController::class, 'setMaxAccuracy'])->name('test.checkin.set-max-accuracy');
 
 // Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -48,6 +57,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active.user', 'role
     Route::get('/devices', [AdminDeviceController::class, 'index'])->name('devices.index');
     Route::post('/devices/{id}/approve', [AdminDeviceController::class, 'approve'])->name('devices.approve');
     Route::post('/devices/{id}/revoke', [AdminDeviceController::class, 'revoke'])->name('devices.revoke');
+    Route::delete('/devices/{id}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
 
     // สินค้า & ไซส์
     Route::resource('products', ProductController::class);

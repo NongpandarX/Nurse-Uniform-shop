@@ -34,6 +34,9 @@ class BranchController extends Controller
             'close_time' => ['required'],
             'grace_minutes' => ['required', 'integer', 'min:0'],
             'is_active' => ['boolean'],
+            'line_channel_access_token' => ['nullable', 'string'],
+            'line_group_id' => ['nullable', 'string', 'max:255'],
+            'line_notify_enabled' => ['nullable', 'boolean'],
         ]);
 
         Branch::create($validated);
@@ -58,6 +61,9 @@ class BranchController extends Controller
             'close_time' => ['required'],
             'grace_minutes' => ['required', 'integer', 'min:0'],
             'is_active' => ['boolean'],
+            'line_channel_access_token' => ['nullable', 'string'],
+            'line_group_id' => ['nullable', 'string', 'max:255'],
+            'line_notify_enabled' => ['nullable', 'boolean'],
         ]);
 
         $branch->update($validated);

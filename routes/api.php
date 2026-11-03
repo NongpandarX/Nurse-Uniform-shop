@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/me/today', [MeController::class, 'todayStatus']);
 
         // Devices & FCM Token
+        Route::get('/devices/current', [DeviceController::class, 'current']);
         Route::post('/devices', [DeviceController::class, 'register']);
         Route::delete('/devices/{uid}', [DeviceController::class, 'destroy']);
 

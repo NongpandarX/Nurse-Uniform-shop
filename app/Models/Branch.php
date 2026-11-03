@@ -23,6 +23,9 @@ class Branch extends Model
         'closed_weekdays',
         'grace_minutes',
         'is_active',
+        'line_channel_access_token',
+        'line_group_id',
+        'line_notify_enabled',
     ];
 
     protected $casts = [
@@ -33,6 +36,7 @@ class Branch extends Model
         'closed_weekdays' => 'array',
         'grace_minutes' => 'integer',
         'is_active' => 'boolean',
+        'line_notify_enabled' => 'boolean',
     ];
 
     public function users(): HasMany
