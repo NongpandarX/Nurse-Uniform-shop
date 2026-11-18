@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SalesController as AdminSalesController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Admin\StockCountReportController;
@@ -92,6 +93,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active.user', 'role
     // รายการแจ้งปิดร้าน
     Route::get('/closings', [AdminClosingController::class, 'index'])->name('closings.index');
     Route::get('/closings/{id}', [AdminClosingController::class, 'show'])->name('closings.show');
+
+    // สรุปยอดขายรวมและประวัติ (POS Sales Reports)
+    Route::get('/sales', [AdminSalesController::class, 'index'])->name('sales.index');
+    Route::get('/sales/orders', [AdminSalesController::class, 'orders'])->name('sales.orders');
+    Route::get('/sales/orders/{id}', [AdminSalesController::class, 'show'])->name('sales.show');
 
     // รายงาน & ส่งออก Excel
     Route::get('/reports/daily', [ReportController::class, 'daily'])->name('reports.daily');

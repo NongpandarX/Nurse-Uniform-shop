@@ -3,19 +3,19 @@
 > เอกสารนี้แทนที่ v1 ทั้งหมด เขียนให้ AI/Developer อ่านแล้วลงมือทำต่อได้ทันที
 > Stack: **Laravel 11 (PHP 8.3) + MySQL 8 + Redis (queue) + Blade (เว็บแอดมิน) + REST API สำหรับแอปมือถือ + Sanctum + Firebase Cloud Messaging (push Android/iOS)**
 
-## 0. สิ่งที่เปลี่ยนจาก v1
+## 0. สิ่งที่เปลี่ยนจาก v1 และ v2.1 (อัปเดตระบบ POS และรายงานยอดขาย)
 
-| หัวข้อ | v1 | v2 |
-|--------|----|----|
-| ระบบ POS / ยอดขาย | มี | **ตัดออก** (เพราะมีของเปลี่ยน/คืน ยอดจึงไม่ตรง) |
-| การตัดสต็อก | ตัดอัตโนมัติจากการขาย | **พนักงานเดินนับเองทุกวัน** แล้วกรอกจำนวนคงเหลือ + อัปเดตสต็อกเมื่อมีของเข้า/เปลี่ยน/เสีย |
-| Roles | owner/admin/branch_manager/staff | **2 role: `admin`, `employee`** |
-| รัศมีเช็คชื่อ | 100 ม. | **50 ม.** ทุกสาขา |
-| รูปเช็คลิสต์ | เก็บตามต้นฉบับ | **บีบอัด/ย่อขนาดทั้งฝั่งแอปและเซิร์ฟเวอร์** + ลบรูปเก่าอัตโนมัติ |
-| เชียงใหม่ | เวลาไม่แน่ใจ | เชียงใหม่ 1 และ 2 **เวลาเดียวกัน** 08:30–18:30 หยุดวันอาทิตย์ |
-| พิกัด | รอส่ง | ได้แล้ว 3 สาขา (ดู §1) |
-| สถาปัตยกรรม | Service-based | **MVC** ชัดเจน + Service layer (ดู §3, §7) |
-| ชื่อร้าน | มินลดาชุดพยาบาล | **ร้านชุดพยาบาล มินลดา** |
+| หัวข้อ | v1 | v2 | v2.1 (อัปเดตล่าสุด) |
+|--------|----|----|---------------------|
+| ระบบ POS / ยอดขาย | มี | ตัดออก (เพราะมีของเปลี่ยน/คืน ยอดจึงไม่ตรง) | **เพิ่มระบบ POS หน้าร้านแบบกระชับ**: ลูกค้าสแกน QR Code (PromptPay) พนักงานกดยืนยันชำระเงิน แล้วระบบตัดสต็อกอัตโนมัติทันที + สรุปยอดขายรวม 4 สาขา แยกรายเดือน (เริ่มนับ 0 ทุกต้นเดือน) เช็คประวัติย้อนหลังได้ |
+| การตัดสต็อก | ตัดอัตโนมัติจากการขาย | พนักงานเดินนับเองทุกวัน แล้วกรอกจำนวนคงเหลือ | **ตัดสต็อกอัตโนมัติทันทีเมื่อกดยืนยันขาย (POS)** ควบคู่กับ **การนับสต็อกประจำวันตอนปิดร้าน** เพื่อรีเช็คยอดจริง |
+| Roles | owner/admin/branch_manager/staff | 2 role: `admin`, `employee` | 2 role: `admin`, `employee` (พนักงานขายตัดสต็อกสาขาตัวเอง, ผู้บริหารดูสรุปยอดขาย 4 สาขา) |
+| รัศมีเช็คชื่อ | 100 ม. | **50 ม.** ทุกสาขา | **50 ม.** ทุกสาขา |
+| รูปเช็คลิสต์ | เก็บตามต้นฉบับ | **บีบอัด/ย่อขนาดทั้งฝั่งแอปและเซิร์ฟเวอร์** + ลบรูปเก่าอัตโนมัติ | **บีบอัด/ย่อขนาดทั้งฝั่งแอปและเซิร์ฟเวอร์** + ลบรูปเก่าอัตโนมัติ |
+| เชียงใหม่ | เวลาไม่แน่ใจ | เชียงใหม่ 1 และ 2 **เวลาเดียวกัน** 08:30–18:30 หยุดวันอาทิตย์ | เชียงใหม่ 1 และ 2 **เวลาเดียวกัน** 08:30–18:30 หยุดวันอาทิตย์ |
+| พิกัด | รอส่ง | ได้แล้ว 3 สาขา (ดู §1) | ได้แล้ว 4 สาขา (ขอนแก่น, โคราช, อุบล, เชียงใหม่ 1) |
+| สถาปัตยกรรม | Service-based | **MVC** ชัดเจน + Service layer (ดู §3, §7) | **MVC** ชัดเจน + Service layer + PosService + SalesAnalyticsService |
+| ชื่อร้าน | มินลดาชุดพยาบาล | **ร้านชุดพยาบาล มินลดา** | **ร้านชุดพยาบาล มินลดา** |
 
 ---
 
@@ -49,6 +49,8 @@
 | เช็คชื่อเข้า/ออกงาน (ต้องอยู่ในรัศมี 50 ม.) | ไม่ต้อง (ทำแทนได้) | ✅ |
 | นับสต็อกรายวัน (ติ๊ก/กรอกจำนวนคงเหลือ) | ✅ ทุกสาขา | ✅ สาขาตัวเอง |
 | อัปเดตสต็อก (ของเข้า/เปลี่ยน/เสีย/แก้ไข) | ✅ ทุกสาขา | ✅ สาขาตัวเอง |
+| เปิดบิลขายหน้าร้าน (POS) / สแกน QR แล้วกดยืนยันชำระเงิน (ตัดสต็อกอัตโนมัติ) | ✅ ทุกสาขา | ✅ สาขาตัวเอง |
+| ดูสรุปยอดขายรายเดือนและประวัติย้อนหลัง | ✅ รวม 4 สาขา & แยกสาขา | ✅ ดูสรุปยอดขายเฉพาะสาขาตัวเอง |
 | ส่งเช็คลิสต์ความสะอาด + รูป | ✅ | ✅ |
 | แจ้งปิดร้าน (สรุปประจำวัน) | ✅ | ✅ |
 | ดู dashboard/รายงานทุกสาขา | ✅ | ❌ (ดูสรุปสาขาตัวเอง/ประวัติตัวเองเท่านั้น) |
@@ -327,6 +329,53 @@ flowchart LR
 
 ---
 
+### 5.8 Flow การขายหน้าร้าน (POS) และการตัดสต็อกอัตโนมัติ
+
+```mermaid
+flowchart TD
+  A["ลูกค้าเลือกซื้อสินค้า<br/>(เช่น ชุดพยาบาล 1 ชุด)"] --> B["พนักงานเลือกสินค้าและไซส์ในระบบ POS<br/>(ระบบแสดงรายการและยอดเงินรวม)"]
+  B --> C["ลูกค้าชำระเงินที่แคชเชียร์<br/>(สแกนป้าย QR หรือจ่ายเงินสดหน้าร้าน)"]
+  C --> D["พนักงานกดปุ่มเดียว: 'ชำระเงินแล้ว'"]
+  D --> E["DB Transaction ผ่าน PosService"]
+  E --> F["1. สร้าง Order & OrderItems<br/>(status: 'paid')"]
+  E --> G["2. ตัดสต็อกอัตโนมัติ (StockService)<br/>- stock_levels.qty ลดลงทันที<br/>- สร้าง stock_movements (reason: 'sold', ref: order)"]
+  G --> H{"สต็อกคงเหลือ ≤ min_qty<br/>หรือสต็อกหมด (0 ชิ้น) ?"}
+  H -- ใช่ --> I["Trigger Event LowStock / OutOfStock<br/>ส่งแจ้งเตือน LINE กลุ่มผู้บริหาร + In-App ทันที"]
+  H -- ไม่ --> J["เสร็จสิ้นการขาย ส่งบิลสำเร็จหน้าร้าน"]
+  I --> J
+```
+
+- **ขั้นตอนการทำงาน:**
+  1. พนักงานเลือกสินค้า + ไซส์/ตัวเลือก (ระบุจำนวนชิ้น) จากสต็อกสาขาตนเอง
+  2. ระบบคำนวณยอดเงินรวม โดยหน้าจอพนักงานมีปุ่มเดียวหลักคือ **"ชำระเงินแล้ว"** (ส่วนป้าย QR Code รับเงิน หรือการรับเงินสดจะตั้งอยู่ที่จุดแคชเชียร์จริงอยู่แล้ว พนักงานไม่ต้องเลือกวิธีการชำระเงินให้เสียเวลา)
+  3. เมื่อลูกค้ายื่นเงินหรือสแกนป้าย QR เรียบร้อย พนักงานกดปุ่ม **"ชำระเงินแล้ว"** เพียงคลิกเดียว
+  4. ระบบตัดสต็อกอัตโนมัติทันทีในฐานข้อมูล (`StockLevel.qty` ลดลง) และบันทึกประวัติการเคลื่อนไหวสต็อก (`StockMovement` reason: `sold`)
+  5. หากสต็อกสินค้าลดลงจนต่ำกว่าเกณฑ์ขั้นต่ำ (`qty <= min_qty`) หรือหมดสต็อก (`qty = 0`) ระบบจะแจ้งเตือนเข้า LINE กลุ่มผู้บริหารและ In-App ทันที (§5.7)
+  6. รองรับการยกเลิก/คืนสินค้า (Void/Refund) และการเปลี่ยนไซส์สินค้า (Exchange) โดยมีบันทึกการคืนสต็อกกลับเข้าคลังอย่างถูกต้อง
+
+---
+
+### 5.9 Flow สรุปยอดขายรวม 4 สาขา แยกรายเดือน (Monthly Sales Summary & History)
+
+```mermaid
+flowchart LR
+  A["บิลขายหน้าร้านทุกสาขา<br/>(orders where status='paid')"] --> B["SalesAnalyticsService"]
+  B --> C["สรุปยอดขายประจำเดือนปัจจุบัน<br/>(เริ่มนับ 1 ของเดือน เวลา 00:00:00<br/>พอขึ้นเดือนใหม่ ยอดเริ่มนับที่ 0 บาท)"]
+  B --> D["สรุปเปรียบเทียบรวม 4 สาขา<br/>(ขอนแก่น KKC, โคราช NMA,<br/>อุบล UBP, เชียงใหม่ CNX1)"]
+  B --> E["ค้นหาประวัติย้อนหลัง<br/>(เลือกดูเดือน/ปี เช่น 2026-11, 2026-10 ฯลฯ)"]
+```
+
+- **กฎและเงื่อนไขการสรุปยอดขาย:**
+  1. **ยอดขายประจำเดือน (Monthly Current Sales)**: คำนวณจากบิลที่ชำระเงินสำเร็จ (`status = 'paid'`) ตั้งแต่วันที่ 1 เวลา 00:00:00 จนถึงวันสิ้นเดือน เวลา 23:59:59 ของเดือนนั้นๆ
+  2. **การรีเซ็ตเป็น 0 อัตโนมัติ**: เมื่อถึงวันที่ 1 ของเดือนใหม่ (เช่น เที่ยงคืน 00:00:00) ยอดขายประจำเดือนของระบบจะเริ่มนับที่ 0 บาททันที โดยอาศัยเงื่อนไข Query Scopes ตามเดือน/ปีปัจจุบัน โดยไม่ต้องล้างข้อมูลจริงในฐานข้อมูล
+  3. **สรุปภาพรวม 4 สาขา**:
+     - ยอดขายรวมทั้งสิ้น (Grand Total Sales)
+     - จำนวนบิลรวม (Total Orders) และจำนวนชิ้นรวม (Total Items Sold)
+     - ยอดขายแยกตามแต่ละสาขา (ขอนแก่น, โคราช, อุบลราชธานี, เชียงใหม่ 1) พร้อมสัดส่วน % ยอดขาย
+  4. **การดูประวัติย้อนหลัง (Historical Archives)**: ผู้บริหารสามารถเลือกตัวกรองเดือนและปี (เช่น พฤศจิกายน 2569, ตุลาคม 2569) เพื่อดูยอดขาย สถิติสินค้าขายดี และรายการบิลย้อนหลังได้อย่างแม่นยำ
+
+---
+
 ## 6. ฐานข้อมูล
 
 ### 6.1 ERD
@@ -340,14 +389,19 @@ erDiagram
   branches ||--o{ attendances : ""
   branches ||--o{ checklist_submissions : ""
   branches ||--o{ daily_closings : ""
+  branches ||--o{ orders : ""
   users ||--o{ attendances : ""
   users ||--o{ user_devices : ""
   users ||--o{ stock_movements : "performed_by"
   users ||--o{ app_notifications : ""
+  users ||--o{ orders : "sold_by"
   products ||--o{ product_variants : ""
   product_variants ||--o{ stock_levels : ""
   product_variants ||--o{ stock_movements : ""
   product_variants ||--o{ stock_count_items : ""
+  product_variants ||--o{ order_items : ""
+  orders ||--o{ order_items : ""
+  orders ||--o{ stock_movements : "ref (sold)"
   stock_counts ||--o{ stock_count_items : ""
   checklist_templates ||--o{ checklist_template_items : ""
   checklist_templates ||--o{ checklist_submissions : ""
@@ -360,7 +414,7 @@ erDiagram
 
 ### 6.2 คอลัมน์
 
-**branches**: `id, code(unique), name, address, lat decimal(10,7) null, lng decimal(10,7) null, geofence_radius_m int default 50, geofence_enabled bool default true, open_time, close_time, closed_weekdays json (0=อาทิตย์), grace_minutes default 10, is_active, timestamps`
+**branches**: `id, code(unique), name, address, lat decimal(10,7) null, lng decimal(10,7) null, geofence_radius_m int default 50, geofence_enabled bool default true, open_time, close_time, closed_weekdays json (0=อาทิตย์), grace_minutes default 10, is_active, line_channel_access_token text null, line_group_id string null, line_notify_enabled bool default true, timestamps`
 
 **users**: `id, employee_code(unique เช่น KKC-001), name, phone, password, role enum(admin,employee), branch_id null, is_active, last_login_at, timestamps`
 
@@ -372,7 +426,11 @@ erDiagram
 
 **products**: `id, code, name, category enum(top,pants,skirt,accessory,hat), has_sizes bool, sort, is_active`
 
-**product_variants**: `id, product_id, sku(unique), size enum null, option string null, sort, is_active` (ไม่มีราคา เพราะไม่มี POS; เพิ่ม `price` ภายหลังได้ถ้าต้องการ)
+**product_variants**: `id, product_id, sku(unique), size enum null, option string null, price decimal(10,2) default 0.00, sort, is_active` (มีราคาสำหรับระบบ POS)
+
+**orders** (บิลการขายหน้าร้าน POS): `id, order_no(unique เช่น ORD-KKC-202611-0001), branch_id, user_id (พนักงานขาย), total_amount decimal(10,2), payment_method enum(qr_promptpay,cash,transfer) default 'qr_promptpay', status enum(paid,cancelled,refunded) default 'paid', paid_at timestamp, note text null, created_at, updated_at`
+
+**order_items** (รายการสินค้าในบิลขาย): `id, order_id, variant_id, product_name string, variant_name string, unit_price decimal(10,2), qty int, subtotal decimal(10,2), created_at, updated_at`
 
 **stock_levels**: `id, branch_id, variant_id, qty int default 0, min_qty int default 7, out_of_stock_alerted_at, last_counted_at, last_counted_by, low_stock_alerted_at` — unique(branch_id, variant_id)
 
@@ -394,18 +452,20 @@ erDiagram
 
 **settings** (key/value): `max_accuracy_m=40, geofence_required_for_count/checklist/closing=true, abnormal_drop_qty=10, abnormal_drop_percent=50, media_retention_days=60, default_min_qty=7, default_min_qty_accessory=5`
 
-Index สำคัญ: `stock_movements(branch_id, variant_id, created_at)`, `attendances(branch_id, work_date)`, `stock_counts(branch_id, count_date)`, `media(mediable_type, mediable_id)`, `media(expires_at)`
+Index สำคัญ: `orders(branch_id, paid_at)`, `orders(paid_at)`, `order_items(order_id, variant_id)`, `stock_movements(branch_id, variant_id, created_at)`, `attendances(branch_id, work_date)`, `stock_counts(branch_id, count_date)`, `media(mediable_type, mediable_id)`, `media(expires_at)`
 
 ### 6.3 Eloquent Relationships
 
 | Model | ความสัมพันธ์ |
 |-------|--------------|
-| `Branch` | hasMany `User`, `StockLevel`, `StockMovement`, `StockCount`, `Attendance`, `ChecklistSubmission`, `DailyClosing` |
-| `User` | belongsTo `Branch`; hasMany `Attendance`, `UserDevice`, `AppNotification`, `StockMovement` (performed) |
+| `Branch` | hasMany `User`, `StockLevel`, `StockMovement`, `StockCount`, `Attendance`, `ChecklistSubmission`, `DailyClosing`, `Order` |
+| `User` | belongsTo `Branch`; hasMany `Attendance`, `UserDevice`, `AppNotification`, `StockMovement` (performed), `Order` (soldBy) |
 | `UserDevice` | belongsTo `User` |
 | `Attendance` | belongsTo `User`, `Branch`, `editor` (User) |
 | `Product` | hasMany `ProductVariant` |
-| `ProductVariant` | belongsTo `Product`; hasMany `StockLevel`, `StockMovement`, `StockCountItem` |
+| `ProductVariant` | belongsTo `Product`; hasMany `StockLevel`, `StockMovement`, `StockCountItem`, `OrderItem` |
+| `Order` | belongsTo `Branch`, `seller` (User); hasMany `OrderItem`; morphMany `StockMovement` (as ref) |
+| `OrderItem` | belongsTo `Order`, `ProductVariant` |
 | `StockLevel` | belongsTo `Branch`, `ProductVariant`, `lastCountedBy` (User) |
 | `StockMovement` | belongsTo `Branch`, `ProductVariant`, `User`; morphTo `ref` |
 | `StockCount` | belongsTo `Branch`, `startedBy`, `submittedBy` (User); hasMany `StockCountItem`; hasOne `DailyClosing` |
@@ -418,7 +478,7 @@ Index สำคัญ: `stock_movements(branch_id, variant_id, created_at)`, `at
 | `Media` | morphTo `mediable`; belongsTo `creator` (User) |
 | `AppNotification` | belongsTo `User` |
 
-Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement, StockCount, Attendance, ChecklistSubmission, DailyClosing` → employee เห็นเฉพาะสาขาตัวเองอัตโนมัติ
+Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement, StockCount, Attendance, ChecklistSubmission, DailyClosing, Order` → employee เห็นเฉพาะสาขาตัวเองอัตโนมัติ (Admin เห็นทุกสาขา)
 
 ---
 
@@ -437,6 +497,8 @@ Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement,
 | `StockUpdateController` | StockMovement, StockLevel | อัปเดตสต็อกนอกรอบ (ของเข้า/เปลี่ยน/เสีย/โอน/แก้) | `POST /stock/updates` | branch.scope, geofence (employee) |
 | `ChecklistController` | ChecklistTemplate, ChecklistSubmission(+Item), Media | ดึงเช็คลิสต์วันนี้, บันทึกทีละข้อ, อัปโหลดรูป (บีบอัด), ส่ง | `GET /checklists/today`, `PUT /checklists/{id}/items/{item}`, `POST /checklists/{id}/items/{item}/photos`, `POST /checklists/{id}/submit` | branch.scope, geofence (employee) |
 | `ClosingController` | DailyClosing | ตรวจความพร้อมปิดร้าน, แจ้งปิดร้าน, ดูสถานะวันนี้ | `GET /closing/today`, `POST /closing` | branch.scope, geofence (employee) |
+| `PosController` | Order, OrderItem, StockLevel | ระบบขายหน้าร้าน POS: ดึงสินค้าพร้อมราคา/สต็อก, เปิดบิล, สแกน QR แล้วกดยืนยันชำระเงิน, ตัดสต็อกอัตโนมัติ | `GET /pos/products`, `POST /pos/checkout`, `GET /pos/orders/{id}` | branch.scope, auth |
+| `SalesController` | Order | ดูสรุปยอดขายวันนี้/ประจำเดือนของสาขาตัวเอง | `GET /sales/today`, `GET /sales/monthly` | branch.scope, auth |
 | `NotificationController` | AppNotification | รายการแจ้งเตือนในแอป, ทำเครื่องหมายอ่านแล้ว | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` | auth |
 
 ### 7.2 Admin (เว็บ Blade) — ทุกตัว `auth` + `active.user` + `role:admin`
@@ -454,6 +516,7 @@ Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement,
 | `ChecklistTemplateController` | ChecklistTemplate(+Item) | สร้าง/แก้แม่แบบเช็คลิสต์ (เปิดร้าน/ปิดร้าน/ความสะอาด) กำหนดข้อที่ต้องมีรูป | `index, create, store, edit, update` |
 | `ChecklistReviewController` | ChecklistSubmission, Media | ดูเช็คลิสต์+รูปที่ส่งมา, อนุมัติ/ตีกลับ/ให้คะแนน, ปักหมุดรูปไม่ให้ถูกลบ | `index, show, approve, reject, pinMedia` |
 | `ClosingController` | DailyClosing | ดูรายการแจ้งปิดร้านรายวันของทุกสาขา, สาขาไหนยังไม่ปิด | `index, show` |
+| `SalesController` | Order, OrderItem | สรุปยอดขายรวม 4 สาขา, ยอดขายรายเดือน (เริ่มที่ 0 ทุกต้นเดือน), เปรียบเทียบสาขา, สินค้าขายดี, ประวัติย้อนหลังทุกเดือน, ดูบิล | `index, monthly, branchComparison, orders, showOrder, export` |
 | `ReportController` | หลายตาราง | รายงานรายวัน/รายเดือน (เข้างาน, สต็อกใกล้หมด, ความถี่ที่ส่งเช็คลิสต์), ส่งออก Excel/PDF | `daily, monthly, export` |
 | `SettingController` | Setting | ค่ากลาง: max_accuracy_m, กฎ geofence, เกณฑ์ลดผิดปกติ, วันเก็บรูป | `edit, update` |
 | `Web\AuthController` | User | หน้า login เว็บ (employee_code) + logout | `showLogin, login, logout` |
@@ -464,6 +527,8 @@ Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement,
 
 | Service | หน้าที่ |
 |---------|---------|
+| `PosService` | จัดการการขายหน้าร้าน (POS), ตรวจสอบสต็อก, สร้างบิล Order, คำนวณยอดเงิน, ตัดสต็อกอัตโนมัติผ่าน `StockService`, บันทึก `StockMovement (reason: sold)` |
+| `SalesAnalyticsService` | รวมยอดขาย 4 สาขา, ยอดขายรายเดือน (เริ่มนับ 0 ทุกต้นเดือน), เปรียบเทียบสัดส่วนยอดขายแต่ละสาขา, จัดอันดับสินค้าขายดี, ค้นหาประวัติย้อนหลัง |
 | `GeofenceService` | Haversine + กฎ accuracy/mock + บันทึก attempt |
 | `AttendanceService` | check-in/out, คำนวณสาย/ออกก่อน, ตีขาดงาน |
 | `StockService` | **ทางเดียว** ที่แก้ `stock_levels.qty` — lockForUpdate, เขียน movement, ตรวจ low stock/ลดผิดปกติ, dispatch event |
@@ -471,7 +536,7 @@ Trait `BranchScoped` (Global Scope) ใส่ใน: `StockLevel, StockMovement,
 | `ChecklistService` | สร้างเช็คลิสต์วันนี้จาก template, บันทึกข้อ, ตรวจรูปครบตาม `require_photo`, submit/review |
 | `ImageService` | validate, re-encode WebP, thumbnail, บันทึก media, purge |
 | `ClosingService` | ตรวจเงื่อนไข (นับแล้ว+เช็คลิสต์ปิดร้านแล้ว) แล้วสร้าง `daily_closings` + event |
-| `PushService` | ส่ง FCM แบบ batch, จัดการ token เสีย, บันทึก app_notifications |
+| `PushService` | ส่ง FCM แบบ batch, จัดการ token เสีย, บันทึก app_notifications, แจ้งเตือน LINE กลุ่มผู้บริหาร |
 | `ReportService` | รวมข้อมูลรายวัน/รายเดือน |
 
 ```php
@@ -598,7 +663,9 @@ Seeder: สร้าง products + variants ครบทุกไซส์ที
 | 3 | Product, StockService, StockController (admin+API), StockUpdate | ledger ถูกต้อง, ไม่ติดลบ, low stock event ทำงาน |
 | 4 | StockCount (draft/แถวยืนยัน/submit) + รายงานส่วนต่าง + ลดผิดปกติ | ส่งไม่ได้ถ้ายังไม่ยืนยันครบ, qty อัปเดตหลังส่ง |
 | 5 | ImageService + Checklist template/submit/review | รูป ≤ 300 KB, thumbnail, purge ทำงาน |
-| 6 | Closing + Scheduler + Push (FCM) + app_notifications | push ถึงมือถือจริง Android+iOS |
+| 6 | Closing + Scheduler + Push (FCM / LINE Messaging API Multi-Bot) + app_notifications | push ถึงมือถือจริง + แจ้งเตือนเข้ากลุ่ม LINE สำเร็จ |
+| 6.1 (ใหม่) | **ระบบตัดสต็อกหน้าร้าน POS (Simplified QR Payment & Auto-deduction)**: Migrations (orders, order_items, price in variants), PosService, API/Web POS checkout, ตัดสต็อกอัตโนมัติ + แจ้งเตือน Low Stock ทันที | ตัดสต็อกถูกต้อง, ไม่ติดลบ, บันทึก order+movement, automated tests ผ่าน 100% |
+| 6.2 (ใหม่) | **ระบบสรุปยอดขายรวม 4 สาขา แยกรายเดือน (Monthly Sales Analytics & History)**: SalesAnalyticsService, หน้ารายงานยอดขายรวม 4 สาขา, รีเซ็ต 0 ทุกต้นเดือนอัตโนมัติ, ดูประวัติย้อนหลังทุกเดือน | ยอดขายรวม 4 สาขาถูกต้อง, ขึ้นเดือนใหม่เริ่มที่ 0, ค้นหาย้อนหลังได้, test ผ่าน |
 | 7 | Admin Dashboard + Report + Export Excel | ตัวเลขตรงกับข้อมูลดิบ |
 | 8 | Mobile app (Flutter/RN) ทุกหน้าจอ §9 | ทดสอบหน้าร้านจริง ทุกสาขา |
 | 9 | (ทางเลือก) โอนสต็อกระหว่างสาขาแบบมี 2 ฝั่ง, ราคา/มูลค่าสต็อก | |

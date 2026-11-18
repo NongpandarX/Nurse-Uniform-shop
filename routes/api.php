@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\ClosingController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PosController;
+use App\Http\Controllers\Api\V1\SalesController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\StockCountController;
 use App\Http\Controllers\Api\V1\StockUpdateController;
@@ -71,6 +73,15 @@ Route::prefix('v1')->group(function () {
             // Daily Closing (แจ้งปิดร้าน)
             Route::get('/closing/today', [ClosingController::class, 'todayStatus']);
             Route::post('/closing', [ClosingController::class, 'close'])->middleware('geofence');
+
+            // POS (ขายหน้าร้าน ตัดสต็อกอัตโนมัติ)
+            Route::get('/pos/products', [PosController::class, 'products']);
+            Route::post('/pos/checkout', [PosController::class, 'checkout']);
+            Route::get('/pos/orders/{id}', [PosController::class, 'show']);
+
+            // Sales Reports (สรุปยอดขายประจำวันและรายเดือนสำหรับสาขา)
+            Route::get('/sales/today', [SalesController::class, 'today']);
+            Route::get('/sales/monthly', [SalesController::class, 'monthly']);
         });
 
         // In-app Notifications

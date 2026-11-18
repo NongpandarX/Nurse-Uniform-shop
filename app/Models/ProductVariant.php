@@ -17,12 +17,14 @@ class ProductVariant extends Model
         'sku',
         'size',
         'option',
+        'price',
         'sort',
         'is_active',
     ];
 
     protected $casts = [
         'size' => Size::class,
+        'price' => 'decimal:2',
         'sort' => 'integer',
         'is_active' => 'boolean',
     ];
@@ -45,6 +47,11 @@ class ProductVariant extends Model
     public function stockCountItems(): HasMany
     {
         return $this->hasMany(StockCountItem::class, 'variant_id');
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'variant_id');
     }
 
     /**

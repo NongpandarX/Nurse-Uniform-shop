@@ -73,4 +73,9 @@ class Branch extends Model
     {
         return $this->hasMany(DailyClosing::class);
     }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 }
