@@ -53,4 +53,54 @@ class AuthTest extends TestCase
 
         $response->assertStatus(422);
     }
+
+    public function test_admin_web_login_redirects_to_admin_dashboard(): void
+    {
+        $response = $this->post('/login', [
+            'employee_code' => 'ADMIN-001',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_employee_web_login_redirects_to_checkin(): void
+    {
+        $response = $this->post('/login', [
+            'employee_code' => 'KKC-001',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('test.checkin'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_root_url_redirects_unauthenticated_user_to_login(): void
+    {
+        $response = $this->get('/');
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_root_url_redirects_admin_to_dashboard(): void
+    {
+        $admin = User::where('employee_code', 'ADMIN-001')->first();
+        $response = $this->actingAs($admin)->get('/');
+        $response->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_root_url_redirects_employee_to_checkin(): void
+    {
+        $employee = User::where('employee_code', 'KKC-001')->first();
+        $response = $this->actingAs($employee)->get('/');
+        $response->assertRedirect(route('test.checkin'));
+    }
+
+    public function test_employee_accessing_admin_route_is_forbidden(): void
+    {
+        $employee = User::where('employee_code', 'KKC-001')->first();
+        $response = $this->actingAs($employee)->get('/admin/dashboard');
+
+        $response->assertForbidden();
+    }
 }

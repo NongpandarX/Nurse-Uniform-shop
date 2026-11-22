@@ -26,7 +26,12 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return redirect()->route('admin.dashboard');
+    if (auth()->check()) {
+        return auth()->user()->isAdmin()
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('test.checkin');
+    }
+    return redirect()->route('login');
 });
 
 // หน้าทดสอบเช็คชื่อเข้า-ออกงาน (Blade View ทดสอบพิกัดและรัศมี 50 ม.)

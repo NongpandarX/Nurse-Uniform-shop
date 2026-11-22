@@ -43,7 +43,13 @@ class AuthController extends Controller
                 return redirect()->intended(route('admin.dashboard'));
             }
 
-            return redirect()->intended('/');
+            // หากเป็นพนักงาน ป้องกันไม่ให้ redirect ไปหน้า admin ที่เคยจำไว้ใน session
+            $intended = session()->get('url.intended');
+            if ($intended && str_contains($intended, '/admin')) {
+                session()->forget('url.intended');
+            }
+
+            return redirect()->intended(route('test.checkin'));
         }
 
         return back()->withErrors([
