@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แก้ไขข้อมูลพนักงาน — ร้านชุดพยาบาล มินลดา</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
+        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: #0f172a; color: #f8fafc; padding: 1.5rem; display: flex; flex-direction: column; }
+        .sidebar h2 { font-size: 1.125rem; font-weight: 700; color: #38bdf8; margin-bottom: 2rem; }
+        .sidebar a { color: #94a3b8; text-decoration: none; padding: 0.625rem 0.75rem; border-radius: 0.375rem; display: block; margin-bottom: 0.375rem; font-size: 0.9375rem; }
+        .sidebar a.active, .sidebar a:hover { background: #1e293b; color: white; }
+        .main { flex: 1; padding: 2rem; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .btn-logout { background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.5rem 0; font-size: 0.875rem; }
+        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.625rem 1.25rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.9375rem; font-weight: 600; border: none; cursor: pointer; }
+        .btn:hover { background: #0369a1; }
+        .btn-gray { background: #64748b; color: white; }
+        .btn-gray:hover { background: #475569; }
+        .card { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 2rem; max-width: 680px; }
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; font-weight: 600; font-size: 0.875rem; color: #334155; margin-bottom: 0.375rem; }
+        input[type="text"], select {
+            width: 100%; padding: 0.625rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.9375rem; background: white;
+        }
+        input:focus, select:focus { outline: none; border-color: #0284c7; }
+        .text-error { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem; }
+    </style>
+</head>
+<body>
+    @include('admin.partials.sidebar', ['active' => 'employees'])
+
+    <div class="main">
+        <div class="header">
+            <div>
+                <h1 style="font-size: 1.75rem; font-weight: 700;">✏️ แก้ไขข้อมูลพนักงาน</h1>
+                <p style="color: #64748b; font-size: 0.875rem;">แก้ไขชื่อ เบอร์โทร หรือย้ายสาขาประจำของ {{ $employee->name }}</p>
+            </div>
+            <div>
+                <a href="{{ route('admin.employees.index') }}" class="btn btn-gray">⬅️ กลับไปหน้ารายชื่อ</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <form method="POST" action="{{ route('admin.employees.update', $employee->id) }}">
+                @csrf
+                @method('PUT')
+
+                <div class="form-group">
+                    <label for="employee_code">รหัสพนักงาน (ไม่สามารถแก้ไขได้)</label>
+                    <input type="text" id="employee_code" value="{{ $employee->employee_code }}" disabled style="background: #f1f5f9; color: #64748b;">
+                </div>
+
+                <div class="form-group">
+                    <label for="name">ชื่อ-นามสกุล <span style="color: #dc2626;">*</span></label>
+                    <input type="text" id="name" name="name" value="{{ old('name', $employee->name) }}" required>
+                    @error('name') <div class="text-error">{{ $message }}</div> @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">เบอร์โทรศัพท์</label>
+                    <input type="text" id="phone" name="phone" value="{{ old('phone', $employee->phone) }}">
+                    @error('phone') <div class="text-error">{{ $message }}</div> @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="branch_id">สาขาประจำร้าน <span style="color: #dc2626;">*</span></label>
+                    <select id="branch_id" name="branch_id" required>
+                        @foreach($branches as $branch)
+                            <option value="{{ $branch->id }}" {{ old('branch_id', $employee->branch_id) == $branch->id ? 'selected' : '' }}>
+                                {{ $branch->name }} ({{ $branch->code }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('branch_id') <div class="text-error">{{ $message }}</div> @enderror
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 0.75rem;">
+                    <button type="submit" class="btn">
+                        💾 บันทึกการแก้ไข
+                    </button>
+                    <a href="{{ route('admin.employees.index') }}" class="btn btn-gray">ยกเลิก</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
+
