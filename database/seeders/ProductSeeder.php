@@ -60,12 +60,14 @@ class ProductSeeder extends Seeder
             // Generate variants for each size
             foreach ($allSizes as $sizeIndex => $size) {
                 $sku = sprintf('%s-%s', $code, $size->value);
+                $price = self::getPriceForVariant(ProductCategory::TOP, $size, null, $name);
                 ProductVariant::updateOrCreate(
                     ['sku' => $sku],
                     [
                         'product_id' => $product->id,
                         'size' => $size,
                         'option' => null,
+                        'price' => $price,
                         'sort' => $sizeIndex,
                         'is_active' => true,
                     ]
@@ -94,12 +96,14 @@ class ProductSeeder extends Seeder
 
             foreach ($allSizes as $sizeIndex => $size) {
                 $sku = sprintf('%s-%s', $code, $size->value);
+                $price = self::getPriceForVariant(ProductCategory::SKIRT, $size, null, $name);
                 ProductVariant::updateOrCreate(
                     ['sku' => $sku],
                     [
                         'product_id' => $product->id,
                         'size' => $size,
                         'option' => null,
+                        'price' => $price,
                         'sort' => $sizeIndex,
                         'is_active' => true,
                     ]
@@ -124,12 +128,14 @@ class ProductSeeder extends Seeder
         foreach ($pantsOptions as $option) {
             foreach ($allSizes as $size) {
                 $sku = sprintf('PANTS-024-%s-%s', strtoupper($option), $size->value);
+                $price = self::getPriceForVariant(ProductCategory::PANTS, $size, $option, 'กางเกง');
                 ProductVariant::updateOrCreate(
                     ['sku' => $sku],
                     [
                         'product_id' => $pantsProduct->id,
                         'size' => $size,
                         'option' => $option,
+                        'price' => $price,
                         'sort' => $sortOrder++,
                         'is_active' => true,
                     ]
@@ -168,10 +174,52 @@ class ProductSeeder extends Seeder
                     'product_id' => $product->id,
                     'size' => null,
                     'option' => null,
+                    'price' => 0.00,
                     'sort' => 0,
                     'is_active' => true,
                 ]
             );
         }
+    }
+
+    /**
+     * คำนวณราคาขายตามประเภทสินค้า ขนาด (Size) และความยาวแขน (ตามเอกสารตารางราคาทางการ)
+     */
+    public static function getPriceForVariant(ProductCategory $category, ?Size $size, ?string $option = null, string $productName = ''): float
+    {
+        if ($category === ProductCategory::TOP && $size) {
+            $isLongSleeve = str_contains($productName, 'ยาว');
+
+            return match ($size) {
+                Size::SSS, Size::SS, Size::S, Size::M => $isLongSleeve ? 650.00 : 600.00,
+                Size::L => $isLongSleeve ? 700.00 : 650.00,
+                Size::XL, Size::XXL => $isLongSleeve ? 800.00 : 750.00,
+                Size::THREE_XL => $isLongSleeve ? 850.00 : 800.00,
+                Size::FOUR_XL => $isLongSleeve ? 900.00 : 850.00,
+                Size::FIVE_XL => $isLongSleeve ? 950.00 : 900.00,
+            };
+        }
+
+        if ($category === ProductCategory::PANTS && $size) {
+            return match ($size) {
+                Size::SSS, Size::SS, Size::S, Size::M => 500.00,
+                Size::L, Size::XL, Size::XXL => 550.00,
+                Size::THREE_XL => 600.00,
+                Size::FOUR_XL => 650.00,
+                Size::FIVE_XL => 700.00,
+            };
+        }
+
+        if ($category === ProductCategory::SKIRT && $size) {
+            return match ($size) {
+                Size::SSS, Size::SS, Size::S, Size::M => 450.00,
+                Size::L, Size::XL, Size::XXL => 500.00,
+                Size::THREE_XL => 550.00,
+                Size::FOUR_XL => 600.00,
+                Size::FIVE_XL => 650.00,
+            };
+        }
+
+        return 0.00;
     }
 }
