@@ -259,6 +259,9 @@
         <a href="{{ route('admin.dashboard') }}" class="nav-link-item {{ $active === 'dashboard' ? 'active' : '' }}">
             <span>📊</span> แดชบอร์ด
         </a>
+        <a href="{{ route('pos.index') }}" class="nav-link-item {{ $active === 'pos' ? 'active' : '' }}">
+            <span>💳</span> ขายหน้าร้าน (POS)
+        </a>
         <a href="{{ route('admin.sales.index') }}" class="nav-link-item {{ $active === 'sales' ? 'active' : '' }}">
             <span>💰</span> สรุปยอดขาย 4 สาขา (POS)
         </a>

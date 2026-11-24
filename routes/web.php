@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Admin\StockCountReportController;
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\PosController as WebPosController;
 use App\Http\Controllers\Web\TestCheckInController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,13 @@ Route::post('/checkin/set-max-accuracy', [TestCheckInController::class, 'setMaxA
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// ระบบชำระเงิน / ขายหน้าร้าน (POS Web) — พนักงาน & แอดมิน
+Route::middleware(['auth', 'active.user'])->group(function () {
+    Route::get('/pos', [WebPosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/checkout', [WebPosController::class, 'checkout'])->name('pos.checkout');
+    Route::get('/pos/receipt/{id}', [WebPosController::class, 'receipt'])->name('pos.receipt');
+});
 
 // Admin Panel Routes
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'active.user', 'role:admin'])->group(function () {

@@ -142,6 +142,7 @@
             <div style="font-size: 0.875rem;">
                 <span style="color: #64748b;">เข้าใช้งานโดย:</span>
                 <strong style="color: #0369a1;">{{ auth()->user()->name }} ({{ auth()->user()->employee_code }})</strong>
+                <a href="{{ route('pos.index') }}" style="margin-left: 0.5rem; color: #166534; text-decoration: none; font-weight: 600; font-size: 0.825rem; background: #dcfce7; padding: 0.25rem 0.65rem; border-radius: 0.375rem; border: 1px solid #86efac; display: inline-flex; align-items: center; gap: 0.3rem;">💳 หน้าชำระเงิน (POS)</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" style="margin-left: 0.75rem; color: #0284c7; text-decoration: none; font-weight: 600; font-size: 0.825rem; background: #e0f2fe; padding: 0.25rem 0.6rem; border-radius: 0.375rem;">📊 แดชบอร์ดแอดมิน</a>
                 @endif
