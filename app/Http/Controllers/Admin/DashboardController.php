@@ -23,13 +23,21 @@ class DashboardController extends Controller
         $today = now()->toDateString();
         $branches = Branch::where('is_active', true)->get();
 
+        $ignoreUnstocked = (bool) \App\Models\Setting::get('low_stock_ignore_unstocked', true);
+        $lowStockQuery = StockLevel::withoutGlobalScopes();
+        if ($ignoreUnstocked) {
+            $lowStockQuery->actionableRestock();
+        } else {
+            $lowStockQuery->needsRestock();
+        }
+
         $stats = [
             'total_branches' => $branches->count(),
             'present_count' => Attendance::where('work_date', $today)->whereNotNull('check_in_at')->count(),
             'late_count' => Attendance::where('work_date', $today)->where('status', 'late')->count(),
             'stock_counted_branches' => StockCount::where('count_date', $today)->where('status', 'submitted')->count(),
             'closed_branches' => DailyClosing::where('closing_date', $today)->count(),
-            'low_stock_count' => StockLevel::withoutGlobalScopes()->whereColumn('qty', '<=', 'min_qty')->count(),
+            'low_stock_count' => (clone $lowStockQuery)->count(),
             'pending_checklists' => ChecklistSubmission::withoutGlobalScopes()->where('status', 'submitted')->count(),
         ];
 
@@ -39,12 +47,11 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
-        // สินค้าใกล้หมดและหมดสต็อกล่าสุด
-        $lowStockItems = StockLevel::withoutGlobalScopes()
-            ->whereColumn('qty', '<=', 'min_qty')
+        // สินค้าใกล้หมดและหมดสต็อกล่าสุด (แสดงรายการที่เคยมีสต็อกจริงก่อน)
+        $lowStockItems = (clone $lowStockQuery)
             ->with(['branch', 'variant.product'])
             ->orderBy('qty', 'asc')
-            ->take(10)
+            ->take(15)
             ->get();
 
         return view('admin.dashboard.index', compact('stats', 'branches', 'today', 'recentNotifications', 'lowStockItems'));

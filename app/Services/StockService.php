@@ -6,6 +6,7 @@ use App\Enums\StockReason;
 use App\Events\AbnormalStockDrop;
 use App\Events\LowStockDetected;
 use App\Events\OutOfStockDetected;
+use App\Models\ProductVariant;
 use App\Models\Setting;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
@@ -37,13 +38,25 @@ class StockService
                 ->where('branch_id', $branchId)
                 ->where('variant_id', $variantId)
                 ->lockForUpdate()
-                ->firstOrCreate(
-                    ['branch_id' => $branchId, 'variant_id' => $variantId],
-                    ['qty' => 0, 'min_qty' => 7]
-                );
+                ->first();
+
+            if (!$lv) {
+                $variant = ProductVariant::with('product')->find($variantId);
+                $defaultMinQty = $variant
+                    ? StockThresholdService::getMinQtyForVariant($variant)
+                    : (int) Setting::get('default_min_qty', 3);
+
+                $lv = StockLevel::withoutGlobalScopes()->create([
+                    'branch_id' => $branchId,
+                    'variant_id' => $variantId,
+                    'qty' => 0,
+                    'min_qty' => $defaultMinQty,
+                ]);
+            }
 
             $before = $lv->qty;
             $diff = $newQty - $before;
+            $dropped = $before - $newQty;
 
             // บันทึก ledger การเคลื่อนไหว
             StockMovement::withoutGlobalScopes()->create([
@@ -68,13 +81,24 @@ class StockService
             }
             $lv->update($updateData);
 
-            // 1. ตรวจสอบการลดลงผิดปกติ (≥ abnormal_drop_qty หรือ ≥ abnormal_drop_percent%)
+            // 1. ตรวจสอบการลดลงผิดปกติ
+            // ลดทีเดียว >= abnormal_drop_qty หรือ ลด >= abnormal_drop_percent% เมื่อยอดเดิม >= abnormal_drop_min_before (กันเตือนมั่วเมื่อขาย 1-2 ชิ้นตอนของเหลือน้อย)
             $abnormalDropQty = (int) Setting::get('abnormal_drop_qty', 10);
             $abnormalDropPercent = (float) Setting::get('abnormal_drop_percent', 50);
+            $abnormalDropMinBefore = (int) Setting::get('abnormal_drop_min_before', 10);
 
-            if ($before - $newQty >= $abnormalDropQty ||
-                ($before > 0 && (($before - $newQty) / $before * 100) >= $abnormalDropPercent)) {
+            $isAbnormalByQty = $dropped >= $abnormalDropQty;
+            $isAbnormalByPercent = $before >= $abnormalDropMinBefore
+                && $dropped >= 5
+                && (($dropped / $before) * 100) >= $abnormalDropPercent;
+
+            if ($isAbnormalByQty || $isAbnormalByPercent) {
                 event(new AbnormalStockDrop($lv, $before));
+            }
+
+            // หากตั้ง min_qty = 0 ถือว่าปิดการแจ้งเตือนสต็อกสำหรับรายการนี้
+            if ((int) $lv->min_qty <= 0) {
+                return $lv;
             }
 
             // 2. ตรวจสอบหมดสต็อก (qty = 0)

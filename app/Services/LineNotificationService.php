@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class LineNotificationService
 {
+    public const MODE_ECONOMY = 'economy';
+    public const MODE_DIGEST_ONLY = 'digest_only';
+    public const MODE_REALTIME = 'realtime';
+
     protected bool $enabled;
     protected ?string $channelAccessToken;
     protected ?string $groupId;
@@ -20,6 +27,78 @@ class LineNotificationService
         $this->groupId = config('line.group_id');
         $this->webhookUrl = config('line.webhook_url');
         $this->timeout = (int) config('line.timeout', 10);
+    }
+
+    /**
+     * ตรวจสอบจำนวนข้อความ LINE ที่ส่งไปแล้ววันนี้
+     */
+    public function getTodaySentCount(): int
+    {
+        return (int) $this->safeCacheGet($this->todayQuotaCacheKey(), 0);
+    }
+
+    /**
+     * ดึงสถานะโควต้าและนโยบายการส่ง LINE ปัจจุบันสำหรับแสดงผลบนหน้าตั้งค่า
+     */
+    public function getQuotaStatus(): array
+    {
+        $mode = (string) Setting::get('line_alert_mode', self::MODE_ECONOMY);
+        $dailyLimit = (int) Setting::get('line_daily_quota_limit', 8);
+        $cooldownHours = (int) Setting::get('line_alert_cooldown_hours', 24);
+        $sentToday = $this->getTodaySentCount();
+        $usesFreeWebhook = !empty($this->webhookUrl);
+
+        return [
+            'mode' => $mode,
+            'daily_limit' => $dailyLimit,
+            'sent_today' => $sentToday,
+            'remaining_today' => $dailyLimit > 0 ? max(0, $dailyLimit - $sentToday) : null,
+            'cooldown_hours' => $cooldownHours,
+            'uses_free_webhook' => $usesFreeWebhook,
+        ];
+    }
+
+    /**
+     * ตรวจสอบว่าประเภทการแจ้งเตือนนี้ควรส่งเข้า LINE หรือไม่ตามโหมดประหยัดโควต้า
+     * (ยังบันทึกลง AppNotification ในเว็บแดชบอร์ดเสมอ)
+     */
+    public function shouldSendAlertType(string $type): bool
+    {
+        // สรุปรายวันส่งเสมอ (1 ข้อความ/วัน)
+        if ($type === 'low_stock_digest') {
+            return true;
+        }
+
+        // หากยังไม่มีค่า setting (เช่น unit test เดี่ยว) ให้ fallback เป็น realtime เพื่อคงพฤติกรรมเดิม
+        $mode = (string) Setting::get('line_alert_mode', self::MODE_REALTIME);
+
+        if ($mode === self::MODE_DIGEST_ONLY) {
+            return $type === 'overdue_closing'
+                && (bool) Setting::get('line_notify_overdue_closing', true);
+        }
+
+        if ($mode === self::MODE_ECONOMY) {
+            return match ($type) {
+                // สินค้าใกล้หมด: ไม่ยิง LINE ทีละชิ้น รวบส่งในสรุปรายวัน 09:00 แทน (ประหยัดโควต้าได้ >90%)
+                'low_stock' => false,
+                'out_of_stock' => (bool) Setting::get('line_realtime_out_of_stock', true),
+                'abnormal_stock_drop' => (bool) Setting::get('line_realtime_abnormal_drop', true),
+                'staff_late' => (bool) Setting::get('line_notify_staff_late', false),
+                'shop_closed' => (bool) Setting::get('line_notify_shop_closed', false),
+                'overdue_closing' => (bool) Setting::get('line_notify_overdue_closing', true),
+                default => true,
+            };
+        }
+
+        // MODE_REALTIME
+        return match ($type) {
+            'out_of_stock' => (bool) Setting::get('line_realtime_out_of_stock', true),
+            'abnormal_stock_drop' => (bool) Setting::get('line_realtime_abnormal_drop', true),
+            'staff_late' => (bool) Setting::get('line_notify_staff_late', true),
+            'shop_closed' => (bool) Setting::get('line_notify_shop_closed', true),
+            'overdue_closing' => (bool) Setting::get('line_notify_overdue_closing', true),
+            default => true,
+        };
     }
 
     /**
@@ -71,6 +150,7 @@ class LineNotificationService
                     ]);
 
                 if ($response->successful()) {
+                    $this->incrementTodaySentCount();
                     return true;
                 }
 
@@ -87,10 +167,45 @@ class LineNotificationService
     }
 
     /**
-     * แปลงการแจ้งเตือนจากระบบเป็นข้อความฟอร์แมตสวยงามสำหรับ LINE กลุ่มผู้บริหาร / กลุ่มสาขา
+     * แปลงการแจ้งเตือนจากระบบเป็นข้อความสำหรับ LINE กลุ่มผู้บริหาร / กลุ่มสาขา
+     * พร้อมระบบประหยัดโควต้า (โหมดประหยัด + Cooldown กันซ้ำ + จำกัดโควต้ารายวัน)
      */
     public function sendAdminAlert(string $type, string $title, string $body, array $data = []): bool
     {
+        // 1. ตรวจสอบนโยบายประหยัดโควต้า LINE ตามประเภทการแจ้งเตือน
+        if (!$this->shouldSendAlertType($type)) {
+            Log::info('LINE alert skipped by alert mode policy (kept in dashboard)', [
+                'type' => $type,
+                'title' => $title,
+            ]);
+            return false;
+        }
+
+        // 2. ตรวจสอบ Cooldown กันส่งซ้ำสำหรับสินค้า/สาขาเดิม
+        $cooldownKey = $this->resolveCooldownKey($type, $data);
+        $cooldownHours = (int) Setting::get('line_alert_cooldown_hours', 0);
+
+        if ($cooldownKey !== null && $cooldownHours > 0 && $this->safeCacheHas($cooldownKey)) {
+            Log::info('LINE alert skipped by per-SKU cooldown', [
+                'type' => $type,
+                'key' => $cooldownKey,
+            ]);
+            return false;
+        }
+
+        // 3. ตรวจสอบโควต้าสูงสุดต่อวัน (ยกเว้นสรุปรายวัน low_stock_digest และกรณีใช้ Custom Webhook ฟรี)
+        $dailyLimit = (int) Setting::get('line_daily_quota_limit', 0);
+        $usesFreeWebhook = !empty($this->webhookUrl) && empty($data['force_line_api']);
+
+        if ($type !== 'low_stock_digest' && !$usesFreeWebhook && $dailyLimit > 0 && $this->getTodaySentCount() >= $dailyLimit) {
+            Log::info('LINE alert skipped by daily quota cap (kept in dashboard)', [
+                'type' => $type,
+                'sent_today' => $this->getTodaySentCount(),
+                'daily_limit' => $dailyLimit,
+            ]);
+            return false;
+        }
+
         $nowStr = now()->format('H:i:s น.');
         $dateStr = now()->format('Y-m-d');
 
@@ -112,7 +227,7 @@ class LineNotificationService
         if (!empty($data['branch_id'])) {
             $branch = is_object($data['branch_id'])
                 ? $data['branch_id']
-                : \App\Models\Branch::find($data['branch_id']);
+                : Branch::find($data['branch_id']);
 
             if ($branch) {
                 if (isset($branch->line_notify_enabled) && !$branch->line_notify_enabled) {
@@ -126,7 +241,82 @@ class LineNotificationService
             }
         }
 
-        return $this->sendMessage($text, $branchToken, $branchGroupId);
+        $sent = $this->sendMessage($text, $branchToken, $branchGroupId);
+
+        if ($sent && $cooldownKey !== null && $cooldownHours > 0) {
+            $this->safeCachePut($cooldownKey, true, now()->addHours($cooldownHours));
+        }
+
+        return $sent;
+    }
+
+    protected function safeCacheGet(string $key, mixed $default = null): mixed
+    {
+        try {
+            return Cache::get($key, $default);
+        } catch (\Throwable $e) {
+            try {
+                return Cache::store('file')->get($key, $default);
+            } catch (\Throwable) {
+                return $default;
+            }
+        }
+    }
+
+    protected function safeCacheHas(string $key): bool
+    {
+        try {
+            return Cache::has($key);
+        } catch (\Throwable $e) {
+            try {
+                return Cache::store('file')->has($key);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+    }
+
+    protected function safeCachePut(string $key, mixed $value, \DateTimeInterface|\DateInterval|int $ttl): void
+    {
+        try {
+            Cache::put($key, $value, $ttl);
+        } catch (\Throwable $e) {
+            try {
+                Cache::store('file')->put($key, $value, $ttl);
+            } catch (\Throwable) {
+                // ignore
+            }
+        }
+    }
+
+    protected function resolveCooldownKey(string $type, array $data): ?string
+    {
+        if (!in_array($type, ['low_stock', 'out_of_stock', 'abnormal_stock_drop'], true)) {
+            return null;
+        }
+
+        $branchId = is_object($data['branch_id'] ?? null)
+            ? $data['branch_id']->id
+            : ($data['branch_id'] ?? null);
+        $variantId = $data['variant_id'] ?? null;
+
+        if (empty($branchId) || empty($variantId)) {
+            return null;
+        }
+
+        return "line_alert_cd:{$type}:{$branchId}:{$variantId}";
+    }
+
+    protected function todayQuotaCacheKey(): string
+    {
+        return 'line_sent_count:' . now()->format('Y-m-d');
+    }
+
+    protected function incrementTodaySentCount(): void
+    {
+        $key = $this->todayQuotaCacheKey();
+        $current = (int) $this->safeCacheGet($key, 0);
+        $this->safeCachePut($key, $current + 1, now()->addHours(48));
     }
 
     /**
@@ -163,8 +353,16 @@ class LineNotificationService
      */
     protected function formatAbnormalDropAlert(string $title, string $body, array $data, string $time): string
     {
-        $dropped = $data['qty_dropped'] ?? '-';
-        $percent = isset($data['drop_percent']) ? round($data['drop_percent'], 1) . '%' : '-';
+        $dropped = $data['qty_dropped'] ?? (
+            isset($data['qty_before'], $data['qty_after'])
+                ? ((int) $data['qty_before'] - (int) $data['qty_after'])
+                : '-'
+        );
+        $percent = isset($data['drop_percent']) ? round($data['drop_percent'], 1) . '%' : (
+            isset($data['qty_before'], $data['qty_after']) && (int) $data['qty_before'] > 0
+                ? round((((int) $data['qty_before'] - (int) $data['qty_after']) / (int) $data['qty_before']) * 100, 1) . '%'
+                : '-'
+        );
         $before = $data['qty_before'] ?? '-';
         $after = $data['qty_after'] ?? '-';
 
@@ -224,18 +422,29 @@ class LineNotificationService
     }
 
     /**
-     * ฟอร์แมตข้อความ: สรุปสินค้าใกล้หมดประจำวัน (09:00)
+     * ฟอร์แมตข้อความ: สรุปสินค้าใกล้หมดประจำวัน (รวบจบใน 1 ข้อความ ประหยัดโควต้า LINE)
      */
     protected function formatLowStockDigestAlert(string $title, string $body, array $data, string $date, string $time): string
     {
         $totalCount = $data['total_count'] ?? '-';
+        $outCount = $data['out_of_stock_count'] ?? null;
+        $lowCount = $data['low_stock_count'] ?? null;
 
-        return "📋 [สรุปของใกล้หมดและหมดสต็อกประจำวัน]\n"
+        $summaryLine = ($outCount !== null && $lowCount !== null)
+            ? "📦 ต้องเติมทั้งหมด: {$totalCount} รายการ (หมด {$outCount} / ใกล้หมด {$lowCount})"
+            : "📦 สินค้าใกล้หมด/หมด ทั้งหมด: {$totalCount} รายการ";
+
+        $message = "📋 [สรุปสต็อกประจำวัน — มินลดา]\n"
+            . "วันที่ {$date} ({$time})\n"
             . "--------------------------------\n"
-            . "📅 ประจำวันที่: {$date}\n"
-            . "📦 สินค้าใกล้หมด/หมด ทั้งหมด: {$totalCount} รายการ\n"
-            . "{$body}\n\n"
-            . "⏰ เวลาที่สรุป: {$time}";
+            . "{$summaryLine}\n\n"
+            . "{$body}";
+
+        // ป้องกันข้อความเกินเพดาน 5,000 ตัวอักษรของ LINE (รวบจบใน 1 Push เสมอ)
+        if (mb_strlen($message) > 4500) {
+            $message = mb_substr($message, 0, 4450) . "\n...(ดูรายการทั้งหมดในระบบแอดมิน)";
+        }
+
+        return $message;
     }
 }
-

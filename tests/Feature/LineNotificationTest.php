@@ -356,5 +356,151 @@ class LineNotificationTest extends TestCase
                 && str_contains($request['messages'][0]['text'], 'ทดสอบบอทสาขาอุบล');
         });
     }
+
+    /**
+     * 11. โหมดประหยัด (economy): ไม่ยิง LINE ทีละชิ้นตอน low_stock (แต่ยังบันทึก AppNotification ในแดชบอร์ด)
+     * และยังส่ง LINE ด่วนตอน out_of_stock กับสรุปประจำวัน low_stock_digest
+     */
+    public function test_economy_mode_skips_instant_low_stock_line_push_but_keeps_dashboard_and_digest(): void
+    {
+        Http::fake([
+            'https://api.line.me/v2/bot/message/push' => Http::response(['message' => 'ok'], 200),
+        ]);
+
+        config([
+            'line.enabled' => true,
+            'line.channel_access_token' => 'dummy-token',
+            'line.group_id' => 'dummy-group-id',
+        ]);
+
+        \App\Models\Setting::set('line_alert_mode', 'economy', 'string');
+        \App\Models\Setting::set('line_realtime_out_of_stock', 'true', 'boolean');
+        \App\Models\Setting::set('line_notify_staff_late', 'false', 'boolean');
+
+        $pushService = app(PushService::class);
+
+        // low_stock -> ต้องเก็บในแดชบอร์ดแต่ไม่ยิง LINE
+        $pushService->notifyAdmins('low_stock', '⚠️ ขอนแก่น: เสื้อ M เหลือ 3 (ขั้นต่ำ 3)', 'ใกล้หมด', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 101,
+            'qty' => 3,
+            'min_qty' => 3,
+        ]);
+
+        // staff_late -> ปิดไว้ในโหมดประหยัด ไม่ยิง LINE
+        $pushService->notifyAdmins('staff_late', '🕒 มาสาย', 'มาสาย 10 นาที', [
+            'branch_id' => $this->branch->id,
+            'late_minutes' => 10,
+        ]);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('app_notifications', ['type' => 'low_stock']);
+        $this->assertDatabaseHas('app_notifications', ['type' => 'staff_late']);
+
+        // out_of_stock -> ส่ง LINE ด่วนได้
+        $pushService->notifyAdmins('out_of_stock', '🚨 ขอนแก่น: เสื้อ M หมดแล้ว', 'หมดสต็อก', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 101,
+            'qty' => 0,
+        ]);
+
+        // low_stock_digest -> ส่ง LINE สรุปรายวัน 1 ข้อความได้
+        $pushService->notifyAdmins('low_stock_digest', '📋 ใกล้หมด 2 รายการ', 'รายละเอียด', [
+            'total_count' => 2,
+            'out_of_stock_count' => 1,
+            'low_stock_count' => 1,
+        ]);
+
+        Http::assertSentCount(2);
+    }
+
+    /**
+     * 12. โหมดประหยัดสูงสุด (digest_only): ปิด push รายชิ้นทั้งหมด ส่งเฉพาะสรุปรายวัน (1 ข้อความ/วัน)
+     */
+    public function test_digest_only_mode_sends_only_daily_digest(): void
+    {
+        Http::fake([
+            'https://api.line.me/v2/bot/message/push' => Http::response(['message' => 'ok'], 200),
+        ]);
+
+        config([
+            'line.enabled' => true,
+            'line.channel_access_token' => 'dummy-token',
+            'line.group_id' => 'dummy-group-id',
+        ]);
+
+        \App\Models\Setting::set('line_alert_mode', 'digest_only', 'string');
+        \App\Models\Setting::set('line_notify_overdue_closing', 'false', 'boolean');
+
+        $lineService = app(LineNotificationService::class);
+
+        $this->assertFalse($lineService->sendAdminAlert('low_stock', 'ใกล้หมด', 'body'));
+        $this->assertFalse($lineService->sendAdminAlert('out_of_stock', 'หมดสต็อก', 'body'));
+        $this->assertFalse($lineService->sendAdminAlert('abnormal_stock_drop', 'ลดผิดปกติ', 'body'));
+        $this->assertFalse($lineService->sendAdminAlert('shop_closed', 'ปิดร้าน', 'body'));
+        Http::assertNothingSent();
+
+        $this->assertTrue($lineService->sendAdminAlert('low_stock_digest', '📋 ใกล้หมด 3 รายการ', 'สรุปรายวัน', [
+            'total_count' => 3,
+            'out_of_stock_count' => 1,
+            'low_stock_count' => 2,
+        ]));
+        Http::assertSentCount(1);
+    }
+
+    /**
+     * 13. ระบบ Cooldown กันส่งซ้ำสินค้าเดิม และ Daily Quota Cap กันเกินโควต้า LINE รายวัน
+     */
+    public function test_cooldown_and_daily_quota_cap_protect_line_tokens(): void
+    {
+        Http::fake([
+            'https://api.line.me/v2/bot/message/push' => Http::response(['message' => 'ok'], 200),
+        ]);
+
+        config([
+            'line.enabled' => true,
+            'line.channel_access_token' => 'dummy-token',
+            'line.group_id' => 'dummy-group-id',
+        ]);
+
+        \Illuminate\Support\Facades\Cache::flush();
+        \App\Models\Setting::set('line_alert_mode', 'economy', 'string');
+        \App\Models\Setting::set('line_realtime_out_of_stock', 'true', 'boolean');
+        \App\Models\Setting::set('line_alert_cooldown_hours', '24', 'int');
+        \App\Models\Setting::set('line_daily_quota_limit', '2', 'int');
+
+        $lineService = app(LineNotificationService::class);
+
+        // ชิ้นที่ 1 ครั้งแรก -> ส่งผ่าน (1/2)
+        $this->assertTrue($lineService->sendAdminAlert('out_of_stock', 'หมด 1', 'body', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 501,
+        ]));
+
+        // ชิ้นที่ 1 ซ้ำภายใน 24 ชม. -> ติด Cooldown ไม่ส่งซ้ำ
+        $this->assertFalse($lineService->sendAdminAlert('out_of_stock', 'หมด 1 ซ้ำ', 'body', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 501,
+        ]));
+
+        // ชิ้นที่ 2 -> ส่งผ่าน (2/2 เต็มเพดานรายวัน)
+        $this->assertTrue($lineService->sendAdminAlert('out_of_stock', 'หมด 2', 'body', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 502,
+        ]));
+
+        // ชิ้นที่ 3 -> เกินเพดานรายวัน (2/2) ถูกบล็อกไม่ให้กินโควต้าเพิ่ม
+        $this->assertFalse($lineService->sendAdminAlert('out_of_stock', 'หมด 3', 'body', [
+            'branch_id' => $this->branch->id,
+            'variant_id' => 503,
+        ]));
+
+        // แต่สรุปรายวัน low_stock_digest ยังส่งได้เสมอ (ไม่ถูกบล็อกโดยเพดานรายวัน)
+        $this->assertTrue($lineService->sendAdminAlert('low_stock_digest', '📋 สรุปประจำวัน', 'body', [
+            'total_count' => 3,
+        ]));
+
+        Http::assertSentCount(3);
+    }
 }
 

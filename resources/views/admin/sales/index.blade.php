@@ -4,182 +4,168 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>สรุปยอดขาย 4 สาขา — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-gray { background: #e2e8f0; color: #334155; }
-        .btn-gray:hover { background: #cbd5e1; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
-        .card { background: white; padding: 1.35rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; }
-        .card-num { font-size: 1.85rem; font-weight: 700; color: #0284c7; margin-top: 0.35rem; }
-        .filter-bar { background: white; padding: 1rem 1.25rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
-        .filter-group { display: flex; flex-direction: column; gap: 0.35rem; }
-        .filter-group label { font-size: 0.8125rem; font-weight: 600; color: #475569; }
-        .filter-group select, .filter-group input { padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem; background: white; }
-        .table-container { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-        .badge-green { background: #dcfce7; color: #15803d; }
-        .badge-blue { background: #e0f2fe; color: #0284c7; }
-        .progress-bar-bg { background: #e2e8f0; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; margin-top: 4px; }
-        .progress-bar-fill { background: #0284c7; height: 100%; border-radius: 9999px; }
-        @media (max-width: 768px) {
-            body { display: block; }
-            .main { padding: 1.1rem; }
-            .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'sales'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">💰 สรุปยอดขายรวม 4 สาขา (POS Monthly Analytics)</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">ติดตามยอดจำหน่ายชุดพยาบาลแยกรายเดือน (เริ่มนับ 0 ทุกต้นเดือน) และประวัติยอดขายย้อนหลัง (§5.9)</p>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        {{-- Header --}}
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="min-w-0">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">สรุปยอดขายรวม 4 สาขา</h1>
+                <p class="mt-1 text-sm text-slate-500">ติดตามยอดจำหน่ายชุดพยาบาลแยกรายเดือน และเปรียบเทียบสัดส่วนแต่ละสาขา</p>
             </div>
-            <div>
-                <a href="{{ route('admin.sales.orders') }}" class="btn btn-gray">🧾 ดูประวัติบิลขายทั้งหมด</a>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('pos.index') }}" class="btn-success">เปิดหน้า POS</a>
+                <a href="{{ route('admin.sales.orders') }}" class="btn-secondary">ประวัติบิลขายทั้งหมด</a>
             </div>
         </div>
 
-        <!-- แถบเลือกเดือนและสาขา -->
-        <form method="GET" action="{{ route('admin.sales.index') }}" class="filter-bar">
-            <div class="filter-group">
-                <label for="month">เลือกเดือน:</label>
-                <input type="month" name="month" id="month" value="{{ $selectedMonth }}">
+        {{-- Filter Bar --}}
+        <form method="GET" action="{{ route('admin.sales.index') }}" class="pos-card p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="w-full sm:w-48">
+                <label for="month" class="block text-xs font-semibold text-slate-600 mb-1">เลือกเดือน</label>
+                <input type="month" name="month" id="month" value="{{ $selectedMonth }}" class="pos-input">
             </div>
-            <div class="filter-group">
-                <label for="branch_id">เลือกสาขา:</label>
-                <select name="branch_id" id="branch_id">
-                    <option value="">ทุกสาขา (รวมทั้ง 4 สาขา)</option>
+            <div class="w-full sm:w-64">
+                <label for="branch_id" class="block text-xs font-semibold text-slate-600 mb-1">เลือกสาขา</label>
+                <select name="branch_id" id="branch_id" class="pos-input">
+                    <option value="">ทุกสาขา (รวมทั้งหมด)</option>
                     @foreach($branches as $b)
-                        <option value="{{ $b->id }}" {{ $selectedBranchId == $b->id ? 'selected' : '' }}>
+                        <option value="{{ $b->id }}" {{ (string) $selectedBranchId === (string) $b->id ? 'selected' : '' }}>
                             {{ $b->name }} ({{ $b->code }})
                         </option>
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn">🔍 ดูรายงาน</button>
-            <a href="{{ route('admin.sales.index') }}" class="btn btn-gray">เดือนปัจจุบัน</a>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="btn-primary">ดูรายงาน</button>
+                <a href="{{ route('admin.sales.index') }}" class="btn-secondary">เดือนปัจจุบัน</a>
+            </div>
         </form>
 
-        <!-- การ์ดตัวเลขสรุปประจำเดือน -->
-        <div class="grid">
-            <div class="card">
-                <p style="color: #64748b; font-size: 0.875rem;">ยอดขายรวมประจำเดือน</p>
-                <p class="card-num" style="color: #059669;">฿{{ number_format($summary['total_sales'] ?? 0, 2) }}</p>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">เดือน {{ $selectedMonth }}</p>
+        {{-- Summary KPI Cards --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="pos-card p-5">
+                <p class="text-xs font-semibold text-slate-500">ยอดขายรวมประจำเดือน</p>
+                <p class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-600 num">฿{{ number_format($summary['total_sales'] ?? 0, 2) }}</p>
+                <p class="mt-1 text-xs text-slate-400">เดือน {{ $selectedMonth }}</p>
             </div>
-            <div class="card">
-                <p style="color: #64748b; font-size: 0.875rem;">จำนวนบิลสำเร็จ</p>
-                <p class="card-num">{{ number_format($summary['order_count'] ?? 0) }}</p>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">ออเดอร์ชำระเงินแล้ว</p>
+            <div class="pos-card p-5">
+                <p class="text-xs font-semibold text-slate-500">จำนวนบิลสำเร็จ</p>
+                <p class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 num">{{ number_format($summary['total_orders'] ?? 0) }}</p>
+                <p class="mt-1 text-xs text-slate-400">ออเดอร์ที่ชำระเงินแล้ว</p>
             </div>
-            <div class="card">
-                <p style="color: #64748b; font-size: 0.875rem;">จำนวนชิ้นสินค้าที่ขายได้</p>
-                <p class="card-num" style="color: #0284c7;">{{ number_format($summary['items_sold_count'] ?? 0) }}</p>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">ชุด / ตัว</p>
+            <div class="pos-card p-5">
+                <p class="text-xs font-semibold text-slate-500">จำนวนชิ้นสินค้าที่ขายได้</p>
+                <p class="mt-2 text-2xl sm:text-3xl font-bold text-brand-700 num">{{ number_format($summary['total_items'] ?? 0) }}</p>
+                <p class="mt-1 text-xs text-slate-400">ชุด / ตัว / ชิ้น</p>
             </div>
-            <div class="card">
-                <p style="color: #64748b; font-size: 0.875rem;">ยอดขายเฉลี่ยต่อบิล</p>
-                <p class="card-num">฿{{ number_format($summary['avg_order_value'] ?? 0, 2) }}</p>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">Average Ticket</p>
+            <div class="pos-card p-5">
+                <p class="text-xs font-semibold text-slate-500">ยอดขายเฉลี่ยต่อบิล</p>
+                <p class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 num">฿{{ number_format($summary['average_order_value'] ?? 0, 2) }}</p>
+                <p class="mt-1 text-xs text-slate-400">ค่าเฉลี่ยต่อใบเสร็จ</p>
             </div>
         </div>
 
-        <!-- ตารางเปรียบเทียบยอดขายรวม 4 สาขา -->
-        <div class="table-container">
-            <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">🏢 เปรียบเทียบยอดขายรวมแยกตามสาขา (เดือน {{ $selectedMonth }})</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>สาขา</th>
-                        <th>รหัส</th>
-                        <th style="text-align: right;">จำนวนบิล</th>
-                        <th style="text-align: right;">จำนวนชิ้น</th>
-                        <th style="text-align: right;">ยอดขายรวม (บาท)</th>
-                        <th style="width: 220px;">สัดส่วนยอดขาย (% Share)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($branchComparison['branches'] ?? [] as $bData)
+        {{-- Branch Comparison --}}
+        <section class="pos-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900">เปรียบเทียบยอดขายแยกตามสาขา (เดือน {{ $selectedMonth }})</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                         <tr>
-                            <td style="font-weight: 600; color: #0f172a;">{{ $bData['branch_name'] }}</td>
-                            <td><span class="badge badge-blue">{{ $bData['branch_code'] }}</span></td>
-                            <td style="text-align: right;">{{ number_format($bData['order_count']) }}</td>
-                            <td style="text-align: right;">{{ number_format($bData['items_sold_count']) }}</td>
-                            <td style="text-align: right; font-weight: 700; color: #059669;">
-                                ฿{{ number_format($bData['total_sales'], 2) }}
-                            </td>
-                            <td>
-                                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px;">
-                                    <span>{{ $bData['percent_of_total'] }}%</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar-fill" style="width: {{ min(100, $bData['percent_of_total']) }}%;"></div>
-                                </div>
-                            </td>
+                            <th class="px-5 py-3">สาขา</th>
+                            <th class="px-5 py-3 whitespace-nowrap">รหัส</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">จำนวนบิล</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">จำนวนชิ้น</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">ยอดขายรวม (บาท)</th>
+                            <th class="px-5 py-3 min-w-[180px]">สัดส่วนยอดขาย</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" style="text-align: center; color: #94a3b8; padding: 2rem;">
-                                ยังไม่มียอดขายในเดือนนี้
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($branchComparison as $bData)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $bData['branch_name'] }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="badge-info">{{ $bData['branch_code'] }}</span>
+                                </td>
+                                <td class="px-5 py-3.5 text-right num text-slate-700">{{ number_format($bData['total_orders'] ?? 0) }}</td>
+                                <td class="px-5 py-3.5 text-right num text-slate-700">{{ number_format($bData['total_items'] ?? 0) }}</td>
+                                <td class="px-5 py-3.5 text-right font-bold text-emerald-700 num">
+                                    ฿{{ number_format($bData['total_sales'] ?? 0, 2) }}
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1 num">
+                                        <span>{{ $bData['share_percentage'] ?? 0 }}%</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-brand-600 rounded-full" style="width: {{ min(100, (float) ($bData['share_percentage'] ?? 0)) }}%;"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-5 py-10 text-center text-slate-400">
+                                    ยังไม่มียอดขายในเดือนนี้
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-        <!-- สินค้าขายดีประจำเดือน -->
-        <div class="table-container">
-            <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">🏆 อันดับสินค้าขายดีประจำเดือน (Top Selling Products)</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 50px;">อันดับ</th>
-                        <th>สินค้า / ไซส์</th>
-                        <th style="text-align: right;">จำนวนที่ขายได้ (ชิ้น)</th>
-                        <th style="text-align: right;">ยอดขายรวม (บาท)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($topProducts as $idx => $tp)
+        {{-- Top Selling Products --}}
+        <section class="pos-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200">
+                <h2 class="text-base font-bold text-slate-900">อันดับสินค้าขายดีประจำเดือน</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                         <tr>
-                            <td>
-                                @if($idx === 0) 🥇
-                                @elseif($idx === 1) 🥈
-                                @elseif($idx === 2) 🥉
-                                @else #{{ $idx + 1 }}
-                                @endif
-                            </td>
-                            <td style="font-weight: 600; color: #0f172a;">{{ $tp['product_name'] }}</td>
-                            <td style="text-align: right; font-weight: 700; color: #0284c7;">
-                                {{ number_format($tp['total_qty']) }} ชิ้น
-                            </td>
-                            <td style="text-align: right; font-weight: 700; color: #059669;">
-                                ฿{{ number_format($tp['total_revenue'], 2) }}
-                            </td>
+                            <th class="px-5 py-3 w-20">อันดับ</th>
+                            <th class="px-5 py-3">สินค้า / ไซส์</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">จำนวนที่ขายได้</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">ยอดขายรวม (บาท)</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" style="text-align: center; color: #94a3b8; padding: 2rem;">
-                                ยังไม่มีข้อมูลสินค้าขายดีในเดือนนี้
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($topProducts as $idx => $tp)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 font-bold num">
+                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold {{ $idx < 3 ? 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-600/20' : 'bg-slate-100 text-slate-600' }}">
+                                        #{{ $idx + 1 }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900">
+                                    {{ $tp['variant_name'] ?? $tp['product_name'] }}
+                                </td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-brand-700 num">
+                                    {{ number_format($tp['total_qty_sold'] ?? 0) }} ชิ้น
+                                </td>
+                                <td class="px-5 py-3.5 text-right font-bold text-emerald-700 num">
+                                    ฿{{ number_format($tp['total_revenue'] ?? 0, 2) }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-10 text-center text-slate-400">
+                                    ยังไม่มีข้อมูลสินค้าขายดีในเดือนนี้
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

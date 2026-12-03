@@ -4,171 +4,159 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>รายละเอียดการปิดร้าน — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .sidebar { width: 260px; background: #0f172a; color: #f8fafc; padding: 1.5rem; display: flex; flex-direction: column; flex-shrink: 0; }
-        .sidebar h2 { font-size: 1.125rem; font-weight: 700; color: #38bdf8; margin-bottom: 2rem; }
-        .sidebar a { color: #94a3b8; text-decoration: none; padding: 0.625rem 0.75rem; border-radius: 0.375rem; display: block; margin-bottom: 0.375rem; font-size: 0.9375rem; }
-        .sidebar a.active, .sidebar a:hover { background: #1e293b; color: white; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .btn-logout { background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.5rem 0; font-size: 0.875rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-        .card { background: white; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; }
-        .card-num { font-size: 1.75rem; font-weight: 700; color: #0284c7; margin-top: 0.25rem; }
-        .section-box { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 1.5rem; }
-        .section-title { font-size: 1.125rem; font-weight: 700; margin-bottom: 1rem; color: #0f172a; display: flex; align-items: center; gap: 0.5rem; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-        .badge-green { background: #dcfce7; color: #15803d; }
-        .badge-amber { background: #fef3c7; color: #b45309; }
-        .badge-blue { background: #e0f2fe; color: #0369a1; }
-        .badge-red { background: #fee2e2; color: #b91c1c; }
-        .btn { padding: 0.5rem 1rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 600; text-decoration: none; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 0.35rem; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'closings'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <a href="{{ route('admin.closings.index') }}" class="btn" style="background: #e2e8f0; color: #334155; margin-bottom: 0.5rem;">← กลับไปหน้ารายการปิดร้าน</a>
-                <h1 style="font-size: 1.5rem; font-weight: 700;">🚪 รายละเอียดการปิดร้าน — สาขา {{ $closing->branch?->name }}</h1>
-                <p style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">ประจำวันที่ {{ $closing->closing_date->format('Y-m-d') }} | ปิดเมื่อ {{ $closing->closed_at ? $closing->closed_at->format('H:i:s น.') : '-' }}</p>
-            </div>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="space-y-1.5">
+            <a href="{{ route('admin.closings.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>กลับไปหน้ารายการปิดร้าน</span>
+            </a>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">รายละเอียดการปิดร้าน — สาขา {{ $closing->branch?->name }}</h1>
+            <p class="text-sm text-slate-500 num">ประจำวันที่ {{ $closing->closing_date->format('Y-m-d') }} · ปิดเมื่อ {{ $closing->closed_at ? $closing->closed_at->format('H:i:s น.') : '-' }}</p>
         </div>
 
-        <div class="grid">
-            <div class="card">
-                <div style="font-size: 0.875rem; color: #64748b; font-weight: 600;">ผู้แจ้งปิดร้าน</div>
-                <div style="font-size: 1.125rem; font-weight: 700; margin-top: 0.25rem; color: #0f172a;">
-                    {{ $closing->closedBy?->name ?? 'ไม่ระบุ' }}
-                </div>
-                <div style="font-size: 0.8125rem; color: #64748b;">รหัสพนักงาน: {{ $closing->closedBy?->employee_code ?? '-' }}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="pos-card p-5">
+                <div class="text-xs font-semibold text-slate-500">ผู้แจ้งปิดร้าน</div>
+                <div class="mt-1.5 text-lg font-bold text-slate-900">{{ $closing->closedBy?->name ?? 'ไม่ระบุ' }}</div>
+                <div class="text-xs text-slate-500 num">รหัสพนักงาน: {{ $closing->closedBy?->employee_code ?? '-' }}</div>
             </div>
-            <div class="card">
-                <div style="font-size: 0.875rem; color: #64748b; font-weight: 600;">พนักงานที่เข้างานวันนี้</div>
-                <div class="card-num" style="color: #0284c7;">{{ $closing->staff_present }} คน</div>
+            <div class="pos-card p-5">
+                <div class="text-xs font-semibold text-slate-500">พนักงานที่เข้างานวันนี้</div>
+                <div class="mt-2 text-2xl font-bold text-slate-900 num">{{ $closing->staff_present }} คน</div>
             </div>
-            <div class="card">
-                <div style="font-size: 0.875rem; color: #64748b; font-weight: 600;">สินค้าใกล้หมด/หมดสต็อก</div>
-                <div class="card-num" style="color: {{ $closing->low_stock_count > 0 ? '#dc2626' : '#16a34a' }};">
+            <div class="pos-card p-5">
+                <div class="text-xs font-semibold text-slate-500">สินค้าใกล้หมด / หมดสต็อก</div>
+                <div class="mt-2 text-2xl font-bold num {{ $closing->low_stock_count > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                     {{ $closing->low_stock_count }} รายการ
                 </div>
             </div>
         </div>
 
         @if($closing->note)
-            <div class="section-box" style="background: #f0fdf4; border-color: #bbf7d0;">
-                <h2 class="section-title" style="color: #166534; font-size: 1rem;">📝 หมายเหตุการปิดร้าน</h2>
-                <p style="font-size: 0.9375rem; color: #14532d;">{{ $closing->note }}</p>
-            </div>
+            <section class="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
+                <h2 class="text-sm font-bold text-emerald-900">หมายเหตุการปิดร้าน</h2>
+                <p class="mt-1 text-sm text-emerald-800">{{ $closing->note }}</p>
+            </section>
         @endif
 
-        <!-- Stock Count Summary -->
-        <div class="section-box">
-            <h2 class="section-title">
-                📋 การนับสต็อกประจำวัน
+        {{-- Stock Count Summary --}}
+        <section class="pos-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900">การนับสต็อกประจำวัน</h2>
                 @if($closing->stockCount)
-                    <span class="badge badge-green">✓ รอบที่ #{{ $closing->stockCount->id }} (ส่งแล้ว)</span>
+                    <span class="badge-ok num">รอบที่ #{{ $closing->stockCount->id }} (ส่งแล้ว)</span>
                 @else
-                    <span class="badge badge-amber">ไม่มีข้อมูล</span>
+                    <span class="badge-warn">ไม่มีข้อมูล</span>
                 @endif
-            </h2>
-            @if($closing->stockCount && $closing->stockCount->items)
-                <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem;">
-                    ส่งเมื่อ: {{ $closing->stockCount->submitted_at ? $closing->stockCount->submitted_at->format('Y-m-d H:i') : '-' }}
-                    | รวมรายการที่นับ: {{ $closing->stockCount->items->count() }} รายการ
-                </p>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>สินค้า</th>
-                            <th>ไซส์/ตัวเลือก</th>
-                            <th>ยอดก่อนนับ</th>
-                            <th>ยอดที่นับได้</th>
-                            <th>ส่วนต่าง</th>
-                            <th>ผู้ตรวจนับ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($closing->stockCount->items->take(10) as $item)
-                            <tr>
-                                <td>{{ $item->variant?->product?->name }}</td>
-                                <td>{{ $item->variant?->size?->value ?? $item->variant?->option ?? '-' }}</td>
-                                <td>{{ $item->prev_qty }}</td>
-                                <td style="font-weight: 700;">{{ $item->counted_qty }}</td>
-                                <td>
-                                    @if($item->diff == 0)
-                                        <span class="badge badge-green">0</span>
-                                    @elseif($item->diff > 0)
-                                        <span class="badge badge-blue">+{{ $item->diff }}</span>
-                                    @else
-                                        <span class="badge badge-red">{{ $item->diff }}</span>
-                                    @endif
-                                </td>
-                                <td>{{ $item->countedBy?->name ?? '-' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                @if($closing->stockCount->items->count() > 10)
-                    <p style="font-size: 0.8125rem; color: #94a3b8; margin-top: 0.5rem; text-align: center;">(แสดงตัวอย่าง 10 รายการแรก จากทั้งหมด {{ $closing->stockCount->items->count() }} รายการ)</p>
-                @endif
-            @else
-                <p style="color: #94a3b8; font-size: 0.875rem;">ไม่มีข้อมูลการนับสต็อกสำหรับรอบนี้</p>
-            @endif
-        </div>
+            </div>
 
-        <!-- Closing Checklist Summary -->
-        <div class="section-box">
-            <h2 class="section-title">
-                📝 เช็คลิสต์ปิดร้าน
-                @if($closing->closingSubmission)
-                    <span class="badge badge-green">✓ สถานะ: {{ $closing->closingSubmission->status }}</span>
-                @else
-                    <span class="badge badge-amber">ไม่มีข้อมูล</span>
-                @endif
-            </h2>
-            @if($closing->closingSubmission && $closing->closingSubmission->items)
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ข้อกำหนด</th>
-                            <th>ผลตรวจ</th>
-                            <th>รูปภาพหลักฐาน</th>
-                            <th>หมายเหตุ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($closing->closingSubmission->items as $item)
+            @if($closing->stockCount && $closing->stockCount->items)
+                <div class="px-5 py-3 bg-slate-50/70 border-b border-slate-100 text-xs text-slate-500 num">
+                    ส่งเมื่อ: {{ $closing->stockCount->submitted_at ? $closing->stockCount->submitted_at->format('Y-m-d H:i') : '-' }}
+                    · รวมรายการที่นับ: {{ $closing->stockCount->items->count() }} รายการ
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                             <tr>
-                                <td>{{ $item->templateItem?->label ?? '-' }}</td>
-                                <td>
-                                    @if($item->is_ok)
-                                        <span class="badge badge-green">✓ เรียบร้อย</span>
-                                    @else
-                                        <span class="badge badge-red">✗ ไม่เรียบร้อย</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <span class="badge badge-blue">{{ $item->photos->count() }} รูป</span>
-                                </td>
-                                <td>{{ $item->note ?: '-' }}</td>
+                                <th class="px-5 py-3">สินค้า</th>
+                                <th class="px-5 py-3 whitespace-nowrap">ไซส์ / ตัวเลือก</th>
+                                <th class="px-5 py-3 text-right whitespace-nowrap">ยอดก่อนนับ</th>
+                                <th class="px-5 py-3 text-right whitespace-nowrap">ยอดที่นับได้</th>
+                                <th class="px-5 py-3 whitespace-nowrap">ส่วนต่าง</th>
+                                <th class="px-5 py-3 whitespace-nowrap">ผู้ตรวจนับ</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach($closing->stockCount->items->take(10) as $item)
+                                <tr class="hover:bg-slate-50/80">
+                                    <td class="px-5 py-3 font-semibold text-slate-900">{{ $item->variant?->product?->name }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-slate-600">{{ $item->variant?->size?->value ?? $item->variant?->option ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-right text-slate-600 num">{{ $item->prev_qty }}</td>
+                                    <td class="px-5 py-3 text-right font-bold text-slate-900 num">{{ $item->counted_qty }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        @if($item->diff == 0)
+                                            <span class="badge-ok num">0</span>
+                                        @elseif($item->diff > 0)
+                                            <span class="badge-info num">+{{ $item->diff }}</span>
+                                        @else
+                                            <span class="badge-err num">{{ $item->diff }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-slate-700">{{ $item->countedBy?->name ?? '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @if($closing->stockCount->items->count() > 10)
+                    <div class="px-5 py-3 text-center text-xs text-slate-400 border-t border-slate-100 num">
+                        แสดงตัวอย่าง 10 รายการแรก จากทั้งหมด {{ $closing->stockCount->items->count() }} รายการ
+                    </div>
+                @endif
             @else
-                <p style="color: #94a3b8; font-size: 0.875rem;">ไม่มีข้อมูลเช็คลิสต์ปิดร้าน</p>
+                <div class="px-5 py-8 text-center text-sm text-slate-400">ไม่มีข้อมูลการนับสต็อกสำหรับรอบนี้</div>
             @endif
-        </div>
-    </div>
+        </section>
+
+        {{-- Closing Checklist Summary --}}
+        @php
+            $closingSubStatus = $closing->closingSubmission?->status instanceof \BackedEnum
+                ? $closing->closingSubmission->status->value
+                : (string) ($closing->closingSubmission?->status ?? '');
+        @endphp
+        <section class="pos-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900">เช็คลิสต์ปิดร้าน</h2>
+                @if($closing->closingSubmission)
+                    <span class="badge-ok">สถานะ: {{ $closingSubStatus }}</span>
+                @else
+                    <span class="badge-warn">ไม่มีข้อมูล</span>
+                @endif
+            </div>
+            @if($closing->closingSubmission && $closing->closingSubmission->items)
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                            <tr>
+                                <th class="px-5 py-3">ข้อกำหนด</th>
+                                <th class="px-5 py-3 whitespace-nowrap">ผลตรวจ</th>
+                                <th class="px-5 py-3 whitespace-nowrap">รูปภาพหลักฐาน</th>
+                                <th class="px-5 py-3">หมายเหตุ</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach($closing->closingSubmission->items as $item)
+                                <tr class="hover:bg-slate-50/80">
+                                    <td class="px-5 py-3 font-semibold text-slate-900">{{ $item->templateItem?->title ?? ($item->templateItem?->label ?? '-') }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        @if($item->is_passed ?? $item->is_ok ?? false)
+                                            <span class="badge-ok">เรียบร้อย</span>
+                                        @else
+                                            <span class="badge-err">ไม่เรียบร้อย</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        <span class="badge-info num">{{ $item->photos?->count() ?? 0 }} รูป</span>
+                                    </td>
+                                    <td class="px-5 py-3 text-slate-600">{{ $item->note ?: '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="px-5 py-8 text-center text-sm text-slate-400">ไม่มีข้อมูลเช็คลิสต์ปิดร้าน</div>
+            @endif
+        </section>
+    </main>
 </body>
 </html>
-

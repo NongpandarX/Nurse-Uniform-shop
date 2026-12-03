@@ -39,9 +39,12 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'employee_code' => ['required', 'string', 'max:50', 'unique:users,employee_code'],
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'regex:/^[0-9]{10}$/'],
             'password' => ['required', 'string', 'min:6'],
             'branch_id' => ['required', 'exists:branches,id'],
+        ], [
+            'phone.regex' => 'กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลขให้ครบ 10 หลัก (เช่น 0812345678)',
+            'password.min' => 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -67,7 +70,7 @@ class EmployeeController extends Controller
     }
 
     /**
-     * อัปเดตข้อมูลพนักงาน
+     * อัปเดตข้อมูลพนักงาน (บังคับเบอร์โทรศัพท์ครบ 10 หลัก)
      */
     public function update(Request $request, User $employee): RedirectResponse
     {
@@ -77,8 +80,11 @@ class EmployeeController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['required', 'regex:/^[0-9]{10}$/'],
             'branch_id' => ['required', 'exists:branches,id'],
+        ], [
+            'phone.required' => 'กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก',
+            'phone.regex' => 'กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลขให้ครบ 10 หลัก (เช่น 0812345678)',
         ]);
 
         $validated['role'] = Role::EMPLOYEE;
@@ -88,15 +94,28 @@ class EmployeeController extends Controller
     }
 
     /**
-     * รีเซ็ตรหัสผ่านพนักงาน
+     * เปลี่ยนรหัสผ่านพนักงาน
      */
     public function resetPassword(Request $request, int $id): RedirectResponse
     {
-        $request->validate(['password' => ['required', 'string', 'min:6']]);
+        $rules = ['required', 'string', 'min:6'];
+        if ($request->has('password_confirmation')) {
+            $rules[] = 'confirmed';
+        }
+
+        $request->validate(
+            ['password' => $rules],
+            [
+                'password.required' => 'กรุณากรอกรหัสผ่านใหม่',
+                'password.min' => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+                'password.confirmed' => 'รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน',
+            ]
+        );
+
         $user = User::where('role', Role::EMPLOYEE)->findOrFail($id);
         $user->update(['password' => Hash::make($request->password)]);
 
-        return back()->with('success', "รีเซ็ตรหัสผ่านของ {$user->name} สำเร็จ");
+        return back()->with('success', "เปลี่ยนรหัสผ่านของ {$user->name} เรียบร้อยแล้ว");
     }
 
     /**

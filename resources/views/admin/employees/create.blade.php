@@ -4,76 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เพิ่มพนักงานใหม่ — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .sidebar { width: 260px; background: #0f172a; color: #f8fafc; padding: 1.5rem; display: flex; flex-direction: column; }
-        .sidebar h2 { font-size: 1.125rem; font-weight: 700; color: #38bdf8; margin-bottom: 2rem; }
-        .sidebar a { color: #94a3b8; text-decoration: none; padding: 0.625rem 0.75rem; border-radius: 0.375rem; display: block; margin-bottom: 0.375rem; font-size: 0.9375rem; }
-        .sidebar a.active, .sidebar a:hover { background: #1e293b; color: white; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .btn-logout { background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.5rem 0; font-size: 0.875rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.625rem 1.25rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.9375rem; font-weight: 600; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-gray { background: #64748b; color: white; }
-        .btn-gray:hover { background: #475569; }
-        .card { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 2rem; max-width: 680px; }
-        .form-group { margin-bottom: 1.25rem; }
-        label { display: block; font-weight: 600; font-size: 0.875rem; color: #334155; margin-bottom: 0.375rem; }
-        input[type="text"], input[type="password"], select {
-            width: 100%; padding: 0.625rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.9375rem; background: white;
-        }
-        input:focus, select:focus { outline: none; border-color: #0284c7; }
-        .text-error { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem; }
-        .role-notice { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; color: #1e40af; margin-bottom: 1.5rem; line-height: 1.5; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'employees'])
 
-    <div class="main">
-        <div class="header">
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 max-w-2xl">
             <div>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">➕ เพิ่มพนักงานใหม่</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">สร้างบัญชีพนักงานประจำสาขาสำหรับเข้าใช้งานแอปมือถือและเช็คชื่อ</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">เพิ่มพนักงานใหม่</h1>
+                <p class="mt-1 text-sm text-slate-500">สร้างบัญชีพนักงานประจำสาขาสำหรับเข้าใช้งาน POS, อัปเดตสต็อก และเช็คชื่อ GPS</p>
             </div>
-            <div>
-                <a href="{{ route('admin.employees.index') }}" class="btn btn-gray">⬅️ กลับไปหน้ารายชื่อ</a>
-            </div>
+            <a href="{{ route('admin.employees.index') }}" class="btn-secondary shrink-0">กลับไปหน้ารายชื่อ</a>
         </div>
 
-        <div class="card">
-            <!-- กล่องแจ้งเตือนบทบาท: เฉพาะ Employee เท่านั้น -->
-            <div class="role-notice">
-                🛡️ <strong>ข้อกำหนดสิทธิ์ผู้ใช้:</strong> หน้านี้ใช้สำหรับสร้าง <strong>บัญชีพนักงาน (Employee) เท่านั้น</strong> โดยพนักงานทุกคนจะต้องผูกกับสาขาประจำร้าน 1 สาขาเสมอ ไม่สามารถสร้างบัญชีผู้ดูแลระบบ (Admin) จากหน้านี้ได้
+        <section class="pos-card p-5 sm:p-6 max-w-2xl space-y-5">
+            <div class="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs sm:text-sm text-sky-900">
+                <strong>ข้อกำหนดสิทธิ์ผู้ใช้:</strong> หน้านี้ใช้สำหรับสร้างบัญชีพนักงาน (Employee) เท่านั้น โดยพนักงานทุกคนจะต้องผูกกับสาขาประจำร้าน 1 สาขาเสมอ
             </div>
 
-            <form method="POST" action="{{ route('admin.employees.store') }}">
+            <form method="POST" action="{{ route('admin.employees.store') }}" class="space-y-4" id="createEmployeeForm">
                 @csrf
 
-                <div class="form-group">
-                    <label for="employee_code">รหัสพนักงาน (Employee Code) <span style="color: #dc2626;">*</span></label>
-                    <input type="text" id="employee_code" name="employee_code" value="{{ old('employee_code') }}" placeholder="เช่น KKC-002, NMA-002, UBP-002" required>
-                    @error('employee_code') <div class="text-error">{{ $message }}</div> @enderror
+                <div>
+                    <label for="employee_code" class="block text-sm font-semibold text-slate-700 mb-1.5">รหัสพนักงาน <span class="text-rose-600">*</span></label>
+                    <input type="text" class="pos-input" id="employee_code" name="employee_code" value="{{ old('employee_code') }}" placeholder="เช่น KKC-002, NMA-002, UBP-002" required>
+                    @error('employee_code') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label for="name">ชื่อ-นามสกุล <span style="color: #dc2626;">*</span></label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}" placeholder="เช่น น.ส. วาสนา ใจงาม" required>
-                    @error('name') <div class="text-error">{{ $message }}</div> @enderror
+                <div>
+                    <label for="name" class="block text-sm font-semibold text-slate-700 mb-1.5">ชื่อ-นามสกุล <span class="text-rose-600">*</span></label>
+                    <input type="text" class="pos-input" id="name" name="name" value="{{ old('name') }}" placeholder="เช่น น.ส. วาสนา ใจงาม" required>
+                    @error('name') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label for="phone">เบอร์โทรศัพท์</label>
-                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}" placeholder="เช่น 0812345678">
-                    @error('phone') <div class="text-error">{{ $message }}</div> @enderror
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="phone" class="block text-sm font-semibold text-slate-700">เบอร์โทรศัพท์ (10 หลัก · ใช้เช็คชื่อ GPS ได้)</label>
+                        <span id="phoneDigitCounter" class="text-xs font-semibold num text-slate-500">0/10 หลัก</span>
+                    </div>
+                    <input type="tel"
+                           inputmode="numeric"
+                           maxlength="10"
+                           pattern="[0-9]{10}"
+                           title="กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลขให้ครบ 10 หลัก (เช่น 0812345678)"
+                           class="pos-input num"
+                           id="phone"
+                           name="phone"
+                           value="{{ old('phone') }}"
+                           placeholder="เช่น 0812345678">
+                    <p id="phoneHint" class="mt-1 text-xs text-slate-500">หากกรอกเบอร์โทรศัพท์ กรุณาใส่ตัวเลขให้ครบ 10 หลัก</p>
+                    @error('phone') <p class="mt-1 text-xs font-semibold text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label for="branch_id">สาขาประจำร้าน <span style="color: #dc2626;">*</span></label>
-                    <select id="branch_id" name="branch_id" required>
+                <div>
+                    <label for="branch_id" class="block text-sm font-semibold text-slate-700 mb-1.5">สาขาประจำร้าน <span class="text-rose-600">*</span></label>
+                    <select class="pos-input" id="branch_id" name="branch_id" required>
                         <option value="">-- กรุณาเลือกสาขา --</option>
                         @foreach($branches as $branch)
                             <option value="{{ $branch->id }}" {{ old('branch_id') == $branch->id ? 'selected' : '' }}>
@@ -81,24 +70,55 @@
                             </option>
                         @endforeach
                     </select>
-                    @error('branch_id') <div class="text-error">{{ $message }}</div> @enderror
+                    @error('branch_id') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label for="password">รหัสผ่านเริ่มต้น <span style="color: #dc2626;">*</span></label>
-                    <input type="password" id="password" name="password" placeholder="อย่างน้อย 6 ตัวอักษร" required>
-                    @error('password') <div class="text-error">{{ $message }}</div> @enderror
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">รหัสผ่านเริ่มต้น <span class="text-rose-600">*</span></label>
+                    <input type="password" class="pos-input" id="password" name="password" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" required>
+                    @error('password') <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div style="margin-top: 2rem; display: flex; gap: 0.75rem;">
-                    <button type="submit" class="btn">
-                        💾 บันทึกบัญชีพนักงาน
-                    </button>
-                    <a href="{{ route('admin.employees.index') }}" class="btn btn-gray">ยกเลิก</a>
+                <div class="pt-2 flex flex-wrap items-center gap-2">
+                    <button type="submit" class="btn-primary">บันทึกบัญชีพนักงาน</button>
+                    <a href="{{ route('admin.employees.index') }}" class="btn-secondary">ยกเลิก</a>
                 </div>
             </form>
-        </div>
-    </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const phoneInput = document.getElementById('phone');
+            const counter = document.getElementById('phoneDigitCounter');
+            const hint = document.getElementById('phoneHint');
+            const form = document.getElementById('createEmployeeForm');
+
+            function syncPhoneDigits() {
+                const digits = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+                if (phoneInput.value !== digits) {
+                    phoneInput.value = digits;
+                }
+                const len = digits.length;
+                counter.textContent = `${len}/10 หลัก`;
+                counter.classList.toggle('text-emerald-600', len === 10);
+                counter.classList.toggle('text-rose-600', len > 0 && len !== 10);
+                counter.classList.toggle('text-slate-500', len === 0);
+            }
+
+            phoneInput.addEventListener('input', syncPhoneDigits);
+            syncPhoneDigits();
+
+            form.addEventListener('submit', function (e) {
+                syncPhoneDigits();
+                if (phoneInput.value.length > 0 && !/^[0-9]{10}$/.test(phoneInput.value)) {
+                    e.preventDefault();
+                    hint.textContent = 'กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลขให้ครบ 10 หลัก (เช่น 0812345678)';
+                    hint.className = 'mt-1 text-xs font-semibold text-rose-600';
+                    phoneInput.focus();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
-

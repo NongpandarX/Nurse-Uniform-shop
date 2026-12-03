@@ -3,79 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ประวัติการเคลื่อนไหวสต็อก (Ledger) — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .sidebar { width: 260px; background: #0f172a; color: #f8fafc; padding: 1.5rem; display: flex; flex-direction: column; }
-        .sidebar h2 { font-size: 1.125rem; font-weight: 700; color: #38bdf8; margin-bottom: 2rem; }
-        .sidebar a { color: #94a3b8; text-decoration: none; padding: 0.625rem 0.75rem; border-radius: 0.375rem; display: block; margin-bottom: 0.375rem; font-size: 0.9375rem; }
-        .sidebar a.active, .sidebar a:hover { background: #1e293b; color: white; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .table-container { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 2rem; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .btn-logout { background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.5rem 0; font-size: 0.875rem; }
-        .btn { display: inline-block; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; }
-    </style>
+    <title>ประวัติการเคลื่อนไหวสต็อก — ร้านชุดพยาบาล มินลดา</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'stock'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <a href="{{ route('admin.stock.index') }}" style="color: #64748b; text-decoration: none; font-size: 0.875rem;">← ย้อนกลับไปหน้าสต็อก</a>
-                <h1 style="font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem;">ประวัติการเคลื่อนไหวสต็อก (Stock Ledger)</h1>
-            </div>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="space-y-1.5">
+            <a href="{{ route('admin.stock.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>กลับไปหน้าสต็อก</span>
+            </a>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">ประวัติการเคลื่อนไหวสต็อก</h1>
+            <p class="text-sm text-slate-500">บันทึกการรับเข้า ขายออก และปรับยอดสต็อกทุกครั้งอย่างตรวจสอบได้</p>
         </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>เวลา</th>
-                        <th>สาขา</th>
-                        <th>สินค้า / ไซส์</th>
-                        <th>เหตุผล</th>
-                        <th>ก่อนหน้า</th>
-                        <th>เปลี่ยนแปลง</th>
-                        <th>คงเหลือหลังเปลี่ยน</th>
-                        <th>ผู้ดำเนินการ</th>
-                        <th>หมายเหตุ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($movements as $m)
-                        <tr>
-                            <td style="white-space: nowrap; color: #64748b;">{{ $m->created_at ? $m->created_at->format('d/m/Y H:i:s') : '-' }}</td>
-                            <td>{{ $m->branch?->name }}</td>
-                            <td style="font-weight: 500;">{{ $m->variant?->full_name }}</td>
-                            <td><code>{{ $m->reason->value ?? $m->reason }}</code></td>
-                            <td>{{ $m->qty_before }}</td>
-                            <td style="font-weight: 700; color: {{ $m->qty_change >= 0 ? '#10b981' : '#ef4444' }};">
-                                {{ $m->qty_change > 0 ? "+{$m->qty_change}" : $m->qty_change }}
-                            </td>
-                            <td style="font-weight: 700;">{{ $m->qty_after }}</td>
-                            <td>{{ $m->user?->name ?? 'ระบบ' }}</td>
-                            <td style="color: #64748b;">{{ $m->note ?? '-' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="9" style="text-align: center; color: #94a3b8; padding: 2rem;">ไม่มีประวัติการเคลื่อนไหวสต็อก</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-
-            <div style="margin-top: 1.5rem;">
-                {{ $movements->links() }}
+        <form method="GET" action="{{ route('admin.stock.movements') }}" class="pos-card p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="w-full sm:w-64">
+                <label for="branch_id" class="block text-xs font-semibold text-slate-600 mb-1">กรองตามสาขา</label>
+                <select name="branch_id" id="branch_id" class="pos-input">
+                    <option value="">ทุกสาขา</option>
+                    @foreach($branches as $b)
+                        <option value="{{ $b->id }}" {{ (string) request('branch_id') === (string) $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
+                    @endforeach
+                </select>
             </div>
-        </div>
-    </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="btn-primary">กรองข้อมูล</button>
+                @if(request('branch_id'))
+                    <a href="{{ route('admin.stock.movements') }}" class="btn-secondary">ล้างตัวกรอง</a>
+                @endif
+            </div>
+        </form>
+
+        <section class="pos-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                        <tr>
+                            <th class="px-5 py-3 whitespace-nowrap">เวลา</th>
+                            <th class="px-5 py-3 whitespace-nowrap">สาขา</th>
+                            <th class="px-5 py-3">สินค้า / ไซส์</th>
+                            <th class="px-5 py-3 whitespace-nowrap">เหตุผล</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">ก่อนหน้า</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">เปลี่ยนแปลง</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">คงเหลือใหม่</th>
+                            <th class="px-5 py-3 whitespace-nowrap">ผู้ดำเนินการ</th>
+                            <th class="px-5 py-3">หมายเหตุ</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($movements as $m)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-500 num">{{ $m->created_at ? $m->created_at->format('d/m/Y H:i:s') : '-' }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap"><span class="badge-info">{{ $m->branch?->name }}</span></td>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $m->variant?->full_name }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="badge-neutral">{{ $m->reason?->label() ?? ($m->reason->value ?? $m->reason) }}</span>
+                                </td>
+                                <td class="px-5 py-3.5 text-right text-slate-600 num">{{ $m->qty_before }}</td>
+                                <td class="px-5 py-3.5 text-right font-bold num {{ $m->qty_change >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                    {{ $m->qty_change > 0 ? "+{$m->qty_change}" : $m->qty_change }}
+                                </td>
+                                <td class="px-5 py-3.5 text-right font-bold text-slate-900 num">{{ $m->qty_after }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-700">{{ $m->user?->name ?? 'ระบบ' }}</td>
+                                <td class="px-5 py-3.5 text-slate-500">{{ $m->note ?? '-' }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="9" class="px-5 py-10 text-center text-slate-400">ไม่มีประวัติการเคลื่อนไหวสต็อก</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($movements->hasPages())
+                <div class="px-5 py-4 border-t border-slate-200 bg-slate-50/60">
+                    {{ $movements->withQueryString()->links() }}
+                </div>
+            @endif
+        </section>
+    </main>
 </body>
 </html>
-

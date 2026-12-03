@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminPasswordController;
 use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ChecklistReviewController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Admin\StockCountReportController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\PosController as WebPosController;
+use App\Http\Controllers\Web\StaffStockController;
 use App\Http\Controllers\Web\TestCheckInController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,8 +37,9 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// หน้าทดสอบเช็คชื่อเข้า-ออกงาน (Blade View ทดสอบพิกัดและรัศมี 50 ม.)
+// หน้าเช็คชื่อเข้า-ออกงาน (GPS รัศมี 50 ม. ด้วยรหัสพนักงานหรือเบอร์โทร)
 Route::get('/checkin', [TestCheckInController::class, 'index'])->name('test.checkin');
+Route::post('/checkin/lookup', [TestCheckInController::class, 'lookup'])->name('test.checkin.lookup');
 Route::post('/checkin/check-in', [TestCheckInController::class, 'checkIn'])->name('test.checkin.do');
 Route::post('/checkin/check-out', [TestCheckInController::class, 'checkOut'])->name('test.checkout.do');
 Route::post('/checkin/set-branch-location', [TestCheckInController::class, 'setBranchLocation'])->name('test.checkin.set-branch-location');
@@ -46,13 +49,18 @@ Route::post('/checkin/set-max-accuracy', [TestCheckInController::class, 'setMaxA
 // Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['post', 'get'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
-// ระบบชำระเงิน / ขายหน้าร้าน (POS Web) — พนักงาน & แอดมิน
+// ระบบขายหน้าร้าน (POS Web) และอัปเดตสต็อกสำหรับพนักงาน & แอดมิน
 Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/pos', [WebPosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/promptpay-qr', [WebPosController::class, 'promptPayQr'])->name('pos.promptpay-qr');
     Route::post('/pos/checkout', [WebPosController::class, 'checkout'])->name('pos.checkout');
     Route::get('/pos/receipt/{id}', [WebPosController::class, 'receipt'])->name('pos.receipt');
+
+    Route::get('/staff/stock', [StaffStockController::class, 'index'])->name('staff.stock.index');
+    Route::post('/staff/stock/update', [StaffStockController::class, 'update'])->name('staff.stock.update');
+    Route::post('/staff/stock/bulk-update', [StaffStockController::class, 'bulkUpdate'])->name('staff.stock.bulk-update');
 });
 
 // Admin Panel Routes
@@ -120,4 +128,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active.user', 'role
     // ตั้งค่าระบบ
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('/settings/apply-thresholds', [SettingController::class, 'applyThresholds'])->name('settings.apply-thresholds');
+    Route::post('/settings/send-digest', [SettingController::class, 'sendLowStockDigestNow'])->name('settings.send-digest');
+
+    // เปลี่ยนรหัสผ่านแอดมิน
+    Route::get('/password', [AdminPasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/password', [AdminPasswordController::class, 'update'])->name('password.update');
 });

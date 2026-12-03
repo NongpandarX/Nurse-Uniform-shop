@@ -6,80 +6,95 @@
     <title>เข้าสู่ระบบ — ร้านชุดพยาบาล มินลดา</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { min-height: 100vh; color: #19364f; background: #f4f9fd; }
-        .login-layout { min-height: 100vh; display: grid; grid-template-columns: minmax(340px, 1fr) minmax(430px, .9fr); }
-        .login-aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(2rem, 6vw, 5.5rem); color: white; background: linear-gradient(145deg, #056a9f 0%, #0789bf 55%, #38b7d9 100%); }
-        .login-aside::before, .login-aside::after { content: ''; position: absolute; width: 360px; height: 360px; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; }
-        .login-aside::before { right: -155px; top: 12%; box-shadow: 0 0 0 32px rgba(255,255,255,.05), 0 0 0 72px rgba(255,255,255,.04); }
-        .login-aside::after { left: -220px; bottom: -235px; width: 440px; height: 440px; }
-        .brand { position: relative; z-index: 1; display: flex; align-items: center; gap: .8rem; font-size: 1.05rem; font-weight: 700; }
-        .brand-mark { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid rgba(255,255,255,.35); border-radius: 14px; background: rgba(255,255,255,.15); font-size: 1.4rem; }
-        .aside-copy { position: relative; z-index: 1; max-width: 510px; padding: 3rem 0; }
-        .aside-copy .eyebrow { margin-bottom: 1rem; color: #d4f3ff; font-size: .8rem; font-weight: 700; letter-spacing: .14em; }
-        .aside-copy h1 { max-width: 480px; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.3; }
-        .aside-copy p { max-width: 440px; margin-top: 1rem; color: rgba(255,255,255,.82); line-height: 1.8; }
-        .aside-footer { position: relative; z-index: 1; color: rgba(255,255,255,.72); font-size: .82rem; }
-        .login-panel { display: grid; place-items: center; padding: 2rem; }
-        .login-card { width: 100%; max-width: 440px; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid #e1edf6; border-radius: 1.25rem; background: #fff; box-shadow: 0 18px 55px rgba(24, 78, 119, .09); }
-        .form-heading { margin-bottom: 1.8rem; }
-        .form-heading h2 { color: #15466b; font-size: 1.6rem; }
-        .form-heading p { margin-top: .35rem; color: #6b8295; font-size: .9rem; }
-        .form-group { margin-bottom: 1.2rem; }
-        label { display: block; margin-bottom: .45rem; color: #34556f; font-size: .875rem; font-weight: 600; }
-        input[type="text"], input[type="password"] { width: 100%; padding: .85rem 1rem; border: 1px solid #d4e3ed; border-radius: .7rem; background: #fbfdff; color: #17334c; font-size: 1rem; outline: none; transition: border-color .2s, box-shadow .2s; }
-        input:focus { border-color: #1593c8; box-shadow: 0 0 0 3px #d7f0fc; }
-        .error-message { margin-top: .4rem; color: #c2415d; font-size: .8125rem; }
-        .btn-submit { width: 100%; padding: .9rem 1rem; border: 0; border-radius: .7rem; background: #087eb8; color: white; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 18px rgba(8,126,184,.2); transition: background .2s, transform .2s; }
-        .btn-submit:hover { transform: translateY(-1px); background: #066b9e; }
-        .hint-box { margin-top: 1.4rem; padding: .9rem 1rem; border: 1px solid #d9edf8; border-radius: .7rem; background: #f2f9fd; color: #4d6c83; font-size: .82rem; line-height: 1.65; }
-        @media (max-width: 800px) { .login-layout { grid-template-columns: 1fr; } .login-aside { min-height: 270px; padding: 1.5rem; } .aside-copy { padding: 2rem 0 1rem; } .aside-copy h1 { font-size: 1.8rem; } .aside-copy p { margin-top: .5rem; } .aside-footer { display: none; } .login-panel { padding: 1.25rem; } }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
-    <main class="login-layout">
-      <section class="login-aside" aria-label="ร้านชุดพยาบาล มินลดา">
-        <div class="brand">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo" style="width: 48px; height: 48px; object-fit: contain; border-radius: 12px; background: rgba(255,255,255,0.95); padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-            <span>ร้านชุดพยาบาล มินลดา</span>
-        </div>
-        <div class="aside-copy">
-            <p class="eyebrow">MINLADA NURSE SHOP</p>
-            <h1>ยินดีต้อนรับ<br>เข้าสู่ระบบจัดการร้าน</h1>
-            <p>ดูแลการทำงานในแต่ละวันได้ง่ายขึ้น ทั้งข้อมูลสาขา พนักงาน และสินค้า ในพื้นที่เดียว</p>
-        </div>
-        <p class="aside-footer">ระบบจัดการร้านชุดพยาบาล มินลดา</p>
-      </section>
-      <section class="login-panel">
-       <div class="login-card">
-        <div class="form-heading"><h2>เข้าสู่ระบบ</h2><p>กรอกรหัสพนักงานและรหัสผ่านเพื่อดำเนินการต่อ</p></div>
-
-        <form method="POST" action="{{ route('login') }}">
-            @csrf
-            <div class="form-group">
-                <label for="employee_code">รหัสพนักงาน</label>
-                <input type="text" id="employee_code" name="employee_code" value="{{ old('employee_code') }}" required autofocus autocomplete="username" placeholder="กรอกรหัสพนักงาน">
-                @error('employee_code')
-                    <p class="error-message">{{ $message }}</p>
-                @enderror
+<body class="min-h-screen bg-slate-50 text-slate-900">
+    <main class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+        {{-- Left Brand Panel --}}
+        <section class="lg:col-span-5 bg-[#0f2942] text-white px-6 py-8 sm:px-10 lg:px-12 lg:py-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800" aria-label="ร้านชุดพยาบาล มินลดา">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/logo.png') }}" alt="ร้านชุดพยาบาล มินลดา" class="w-11 h-11 rounded-xl object-contain bg-white p-1 shrink-0">
+                <div class="min-w-0">
+                    <div class="text-base font-bold text-white leading-tight">ร้านชุดพยาบาล มินลดา</div>
+                    <div class="text-xs text-sky-200/80">Minlada Nurse Shop POS</div>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="password">รหัสผ่าน</label>
-                <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
-                @error('password')
-                    <p class="error-message">{{ $message }}</p>
-                @enderror
+            <div class="my-8 lg:my-0 max-w-md">
+                <p class="text-xs font-semibold uppercase tracking-widest text-sky-300 mb-3">ระบบจัดการร้านและจุดขายหน้าร้าน</p>
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold leading-snug tracking-tight text-white">
+                    จัดการการขาย สต็อก และเวลาทำงานทั้ง 4 สาขา
+                </h1>
+                <p class="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+                    ขายหน้าร้านพร้อมคิวอาร์พร้อมเพย์ล็อคยอด อัปเดตสต็อก และตรวจสอบเวลาเข้า-ออกงานผ่านพิกัดร้านได้ในระบบเดียว
+                </p>
             </div>
 
-            <button type="submit" class="btn-submit">เข้าสู่ระบบ</button>
-        </form>
+            <div class="hidden lg:flex items-center justify-between text-xs text-slate-400 pt-6 border-t border-white/10">
+                <span>สาขาขอนแก่น · ร้อยเอ็ด · กาฬสินธุ์ · นครราชสีมา</span>
+            </div>
+        </section>
 
-        <div class="hint-box">สำหรับพนักงานและผู้ดูแลระบบ กรุณาใช้บัญชีที่ได้รับจากผู้ดูแลระบบ</div>
-       </div>
-      </section>
+        {{-- Right Login Form Panel --}}
+        <section class="lg:col-span-7 flex items-center justify-center p-5 sm:p-8 lg:p-12">
+            <div class="w-full max-w-md pos-card p-6 sm:p-8">
+                <div class="mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">เข้าสู่ระบบ</h2>
+                    <p class="mt-1 text-sm text-slate-500">กรอกรหัสพนักงานและรหัสผ่านเพื่อเข้าใช้งาน</p>
+                </div>
+
+                <form method="POST" action="{{ route('login') }}" class="space-y-4">
+                    @csrf
+
+                    <div>
+                        <label for="employee_code" class="block text-sm font-semibold text-slate-700 mb-1.5">รหัสพนักงาน</label>
+                        <input type="text"
+                               id="employee_code"
+                               name="employee_code"
+                               value="{{ old('employee_code') }}"
+                               required
+                               autofocus
+                               autocomplete="username"
+                               placeholder="เช่น KKC-001 หรือ ADMIN-001"
+                               class="pos-input">
+                        @error('employee_code')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">รหัสผ่าน</label>
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               required
+                               autocomplete="current-password"
+                               placeholder="กรอกรหัสผ่าน"
+                               class="pos-input">
+                        @error('password')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="btn-primary w-full py-3 text-base">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+                        <span>เข้าสู่ระบบ</span>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-200">
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        ใช้บัญชีพนักงานหรือผู้ดูแลระบบที่ได้รับจากทางร้าน หากต้องการลงเวลาเข้า-ออกงานด่วนสามารถไปที่หน้าเช็คชื่อได้โดยตรง
+                    </p>
+                    <a href="{{ route('test.checkin') }}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>ไปหน้าเช็คชื่อเข้า-ออกงาน (GPS)</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                </div>
+            </div>
+        </section>
     </main>
 </body>
 </html>

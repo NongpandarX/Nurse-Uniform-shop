@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockLevel;
 use App\Services\PosService;
+use App\Services\PromptPayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,7 +19,8 @@ use Illuminate\View\View;
 class PosController extends Controller
 {
     public function __construct(
-        protected PosService $posService
+        protected PosService $posService,
+        protected PromptPayService $promptPayService
     ) {}
 
     /**
@@ -65,7 +67,76 @@ class PosController extends Controller
             ->take(5)
             ->get();
 
-        return view('pos.index', compact('branches', 'currentBranch', 'products', 'stockMap', 'recentOrders'));
+        $promptpayId = $this->promptPayService->getConfiguredPromptPayId();
+        $promptpayDisplay = $this->promptPayService->formatDisplayId($promptpayId);
+        $promptpayName = $this->promptPayService->getConfiguredAccountName();
+
+        return view('pos.index', compact(
+            'branches',
+            'currentBranch',
+            'products',
+            'stockMap',
+            'recentOrders',
+            'promptpayId',
+            'promptpayDisplay',
+            'promptpayName'
+        ));
+    }
+
+    /**
+     * สร้าง PromptPay QR Code ล็อคยอดชำระอัตโนมัติตามรายการสินค้าในตะกร้า
+     */
+    public function promptPayQr(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => ['nullable', 'array'],
+            'items.*.variant_id' => ['required_with:items', 'integer', 'exists:product_variants,id'],
+            'items.*.qty' => ['required_with:items', 'integer', 'min:1'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $totalAmount = 0.00;
+        $items = $validated['items'] ?? [];
+
+        if (!empty($items)) {
+            $variantIds = collect($items)->pluck('variant_id')->unique()->all();
+            $variants = ProductVariant::whereIn('id', $variantIds)->get()->keyBy('id');
+
+            foreach ($items as $item) {
+                $variantId = (int) $item['variant_id'];
+                $qty = (int) $item['qty'];
+                $variant = $variants->get($variantId);
+
+                $unitPrice = isset($item['price'])
+                    ? (float) $item['price']
+                    : (float) ($variant?->price ?? 0.00);
+
+                $totalAmount += round($unitPrice * $qty, 2);
+            }
+        } elseif (isset($validated['amount'])) {
+            $totalAmount = (float) $validated['amount'];
+        }
+
+        $totalAmount = round($totalAmount, 2);
+        $promptpayId = $this->promptPayService->getConfiguredPromptPayId();
+        $promptpayDisplay = $this->promptPayService->formatDisplayId($promptpayId);
+        $accountName = $this->promptPayService->getConfiguredAccountName();
+
+        $payload = $this->promptPayService->generatePayload($promptpayId, $totalAmount > 0 ? $totalAmount : null);
+        $qrSvgDataUri = $this->promptPayService->generateQrDataUri($promptpayId, $totalAmount > 0 ? $totalAmount : null);
+
+        return response()->json([
+            'success' => true,
+            'promptpay_id' => $promptpayId,
+            'promptpay_display' => $promptpayDisplay,
+            'account_name' => $accountName,
+            'amount' => $totalAmount,
+            'amount_formatted' => number_format($totalAmount, 2),
+            'is_amount_locked' => $totalAmount > 0,
+            'payload' => $payload,
+            'qr_svg_data_uri' => $qrSvgDataUri,
+        ]);
     }
 
     /**
@@ -99,7 +170,8 @@ class PosController extends Controller
                 branch: $branch,
                 seller: $user,
                 items: $validated['items'],
-                note: $validated['note'] ?? 'ขายหน้าร้าน (POS Web)'
+                note: $validated['note'] ?? 'ขายหน้าร้าน (POS Web)',
+                paymentMethod: $request->input('payment_method', 'qr_scan')
             );
 
             // โหลดข้อมูลความสัมพันธ์เพื่อนำไปแสดงผลใบเสร็จ
@@ -160,3 +232,4 @@ class PosController extends Controller
         return view('pos.receipt', compact('order'));
     }
 }
+

@@ -253,4 +253,71 @@ class WebPosCheckoutTest extends TestCase
             ->assertSee('ร้านชุดพยาบาล มินลดา')
             ->assertSee('1,200.00');
     }
+
+    /**
+     * 8. สร้าง PromptPay QR ล็อคยอดอัตโนมัติ (เบอร์ 0658401328) สำหรับสินค้า 1 ชิ้น (เสื้อ XL = 750)
+     */
+    public function test_promptpay_qr_endpoint_locks_amount_for_single_xl_shirt(): void
+    {
+        $shirtXl = ProductVariant::where('sku', 'TOP-002-XL')->firstOrFail();
+
+        $response = $this->actingAs($this->employee)
+            ->postJson('/pos/promptpay-qr', [
+                'items' => [
+                    ['variant_id' => $shirtXl->id, 'qty' => 1],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('promptpay_id', '0658401328')
+            ->assertJsonPath('promptpay_display', '065-840-1328')
+            ->assertJsonPath('amount', 750)
+            ->assertJsonPath('is_amount_locked', true);
+
+        $this->assertStringContainsString('5406750.00', $response->json('payload'));
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $response->json('qr_svg_data_uri'));
+    }
+
+    /**
+     * 9. สร้าง PromptPay QR ล็อคยอดอัตโนมัติสำหรับ 2 รายการขึ้นไป (บวกยอดรวมกัน: เสื้อ XL 750 + กางเกง L 550 = 1300)
+     */
+    public function test_promptpay_qr_endpoint_sums_multiple_items(): void
+    {
+        $shirtXl = ProductVariant::where('sku', 'TOP-002-XL')->firstOrFail();
+        $pantsL = ProductVariant::where('sku', 'PANTS-024-NORMAL-L')->firstOrFail();
+
+        $response = $this->actingAs($this->employee)
+            ->postJson('/pos/promptpay-qr', [
+                'items' => [
+                    ['variant_id' => $shirtXl->id, 'qty' => 1],
+                    ['variant_id' => $pantsL->id, 'qty' => 1],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('amount', 1300)
+            ->assertJsonPath('amount_formatted', '1,300.00')
+            ->assertJsonPath('is_amount_locked', true);
+
+        $this->assertStringContainsString('54071300.00', $response->json('payload'));
+    }
+
+    /**
+     * 10. หน้า POS โหลด Tailwind CSS, ฟอนต์ IBM Plex Sans Thai และแยก DOM ของตะกร้าไม่ให้เกิด appendChild error
+     */
+    public function test_pos_page_uses_tailwind_ibm_plex_font_and_safe_cart_dom_structure(): void
+    {
+        $response = $this->actingAs($this->employee)->get('/pos');
+
+        $response->assertOk()
+            ->assertSee('css/app.css', false)
+            ->assertSee('IBM+Plex+Sans+Thai', false)
+            ->assertSee('id="cartEmptyState"', false)
+            ->assertSee('id="cartItemsList"', false)
+            ->assertDontSee('appendChild(emptyState)', false)
+            ->assertDontSee('Sarabun', false);
+    }
 }
+

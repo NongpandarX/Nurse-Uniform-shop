@@ -4,127 +4,103 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>รายงานการนับสต็อก — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 0.25rem; }
-        .btn-gray { background: #e2e8f0; color: #334155; }
-        .btn-gray:hover { background: #cbd5e1; }
-        .filter-bar { background: white; padding: 1rem 1.25rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
-        .filter-group { display: flex; flex-direction: column; gap: 0.35rem; }
-        .filter-group label { font-size: 0.8125rem; font-weight: 600; color: #475569; }
-        .filter-group select { padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; font-size: 0.875rem; background: white; }
-        .table-container { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 2rem; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-        .badge-green { background: #dcfce7; color: #15803d; }
-        .badge-blue { background: #e0f2fe; color: #0284c7; }
-        .badge-amber { background: #fef3c7; color: #b45309; }
-        .badge-red { background: #fee2e2; color: #dc2626; }
-        @media (max-width: 768px) {
-            body { display: block; }
-            .main { padding: 1.1rem; }
-            .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'stock-counts'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">📋 รายงานการนับสต็อก (Stock Count Reports)</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">ประวัติผลการนับสต็อกประจำวันของแต่ละสาขา ตรวจสอบยอดดิฟก่อนปิดร้าน (§5.4)</p>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="min-w-0">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">รายงานการนับสต็อก</h1>
+                <p class="mt-1 text-sm text-slate-500">ประวัติผลการนับสต็อกประจำวันของแต่ละสาขา ตรวจสอบยอดส่วนต่างก่อนปิดร้าน</p>
             </div>
-            <div>
-                <a href="{{ route('admin.stock.index') }}" class="btn btn-gray">📦 ดูสต็อกปัจจุบัน</a>
-            </div>
+            <a href="{{ route('admin.stock.index') }}" class="btn-secondary shrink-0">ดูสต็อกปัจจุบัน</a>
         </div>
 
-        <form method="GET" action="{{ route('admin.stock-counts.index') }}" class="filter-bar">
-            <div class="filter-group">
-                <label for="branch_id">เลือกสาขา:</label>
-                <select name="branch_id" id="branch_id">
+        <form method="GET" action="{{ route('admin.stock-counts.index') }}" class="pos-card p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="w-full sm:w-64">
+                <label for="branch_id" class="block text-xs font-semibold text-slate-600 mb-1">เลือกสาขา</label>
+                <select name="branch_id" id="branch_id" class="pos-input">
                     <option value="">ทุกสาขา</option>
                     @foreach($branches as $b)
-                        <option value="{{ $b->id }}" {{ request('branch_id') == $b->id ? 'selected' : '' }}>
+                        <option value="{{ $b->id }}" {{ (string) request('branch_id') === (string) $b->id ? 'selected' : '' }}>
                             {{ $b->name }} ({{ $b->code }})
                         </option>
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn">🔍 กรองข้อมูล</button>
-            @if(request('branch_id'))
-                <a href="{{ route('admin.stock-counts.index') }}" class="btn btn-gray">ล้างตัวกรอง</a>
-            @endif
+            <div class="flex items-center gap-2">
+                <button type="submit" class="btn-primary">กรองข้อมูล</button>
+                @if(request('branch_id'))
+                    <a href="{{ route('admin.stock-counts.index') }}" class="btn-secondary">ล้างตัวกรอง</a>
+                @endif
+            </div>
         </form>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>วันที่นับ</th>
-                        <th>สาขา</th>
-                        <th>รอบที่</th>
-                        <th>ผู้ส่งรายงาน</th>
-                        <th>เวลาที่ส่ง</th>
-                        <th>สถานะ</th>
-                        <th style="text-align: right;">การจัดการ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($stockCounts as $sc)
+        <section class="pos-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                         <tr>
-                            <td style="font-weight: 600;">
-                                {{ $sc->count_date ? \Carbon\Carbon::parse($sc->count_date)->format('d/m/Y') : '-' }}
-                            </td>
-                            <td>
-                                <span class="badge badge-blue">{{ $sc->branch?->name }}</span>
-                            </td>
-                            <td>รอบที่ {{ $sc->revision ?? 1 }}</td>
-                            <td>{{ $sc->submittedBy?->name ?? ($sc->startedBy?->name ?? '-') }}</td>
-                            <td style="color: #64748b;">
-                                {{ $sc->submitted_at ? $sc->submitted_at->format('H:i:s น.') : '-' }}
-                            </td>
-                            <td>
-                                @if($sc->status === 'submitted' || $sc->status === 'completed')
-                                    <span class="badge badge-green">ส่งเรียบร้อย</span>
-                                @elseif($sc->status === 'in_progress')
-                                    <span class="badge badge-amber">กำลังนับ</span>
-                                @else
-                                    <span class="badge badge-blue">{{ $sc->status }}</span>
-                                @endif
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="{{ route('admin.stock-counts.show', $sc->id) }}" class="btn btn-sm btn-gray">
-                                    🔍 ดูรายละเอียด
-                                </a>
-                            </td>
+                            <th class="px-5 py-3 whitespace-nowrap">วันที่นับ</th>
+                            <th class="px-5 py-3 whitespace-nowrap">สาขา</th>
+                            <th class="px-5 py-3 whitespace-nowrap">รอบที่</th>
+                            <th class="px-5 py-3 whitespace-nowrap">ผู้ส่งรายงาน</th>
+                            <th class="px-5 py-3 whitespace-nowrap">เวลาที่ส่ง</th>
+                            <th class="px-5 py-3 whitespace-nowrap">สถานะ</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">จัดการ</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">
-                                ไม่พบรายการรายงานการนับสต็อกตามเงื่อนไขที่เลือก
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($stockCounts as $sc)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 font-bold text-slate-900 whitespace-nowrap num">
+                                    {{ $sc->count_date ? \Carbon\Carbon::parse($sc->count_date)->format('d/m/Y') : '-' }}
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="badge-info">{{ $sc->branch?->name }}</span>
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap num">รอบที่ {{ $sc->revision ?? 1 }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-700">{{ $sc->submittedBy?->name ?? ($sc->startedBy?->name ?? '-') }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-500 num">
+                                    {{ $sc->submitted_at ? $sc->submitted_at->format('H:i:s น.') : '-' }}
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    @if($sc->status === 'submitted' || $sc->status === 'completed')
+                                        <span class="badge-ok">ส่งเรียบร้อย</span>
+                                    @elseif($sc->status === 'in_progress')
+                                        <span class="badge-warn">กำลังนับ</span>
+                                    @else
+                                        <span class="badge-info">{{ $sc->status }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                    <a href="{{ route('admin.stock-counts.show', $sc->id) }}" class="btn-secondary py-1.5 px-3 text-xs">
+                                        ดูรายละเอียด
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="px-5 py-10 text-center text-slate-400">
+                                    ไม่พบรายการรายงานการนับสต็อกตามเงื่อนไขที่เลือก
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
             @if($stockCounts->hasPages())
-                <div style="margin-top: 1.5rem;">
+                <div class="px-5 py-4 border-t border-slate-200 bg-slate-50/60">
                     {{ $stockCounts->withQueryString()->links() }}
                 </div>
             @endif
-        </div>
-    </div>
+        </section>
+    </main>
 </body>
 </html>

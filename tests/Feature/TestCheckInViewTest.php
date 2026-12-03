@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Setting;
-use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\BranchSeeder;
 use Database\Seeders\UserSeeder;
@@ -39,9 +38,35 @@ class TestCheckInViewTest extends TestCase
         $response = $this->get('/checkin');
 
         $response->assertOk();
-        $response->assertSee('ทดสอบระบบเช็คชื่อเข้า-ออกงาน');
-        $response->assertSee('KKC-001');
-        $response->assertSee('NMA-001');
+        $response->assertSee('เช็คชื่อเข้า-ออกงาน (GPS)');
+        $response->assertSee('รหัสพนักงาน หรือ เบอร์โทรศัพท์');
+    }
+
+    public function test_can_lookup_employee_by_code_or_phone(): void
+    {
+        // ค้นหาด้วยรหัสพนักงาน (ตัวพิมพ์เล็กก็หาเจอ)
+        $this->postJson('/checkin/lookup', ['identifier' => 'kkc-001'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('employee.employee_code', 'KKC-001')
+            ->assertJsonPath('employee.branch.code', 'KKC');
+
+        // ค้นหาด้วยเบอร์โทรศัพท์ไม่มีขีด
+        $this->postJson('/checkin/lookup', ['identifier' => '0810000001'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('employee.employee_code', 'KKC-001');
+
+        // ค้นหาด้วยเบอร์โทรศัพท์แบบมีขีด
+        $this->postJson('/checkin/lookup', ['identifier' => '081-000-0001'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('employee.employee_code', 'KKC-001');
+
+        // รหัสหรือเบอร์ไม่ถูกต้องต้องได้ 404
+        $this->postJson('/checkin/lookup', ['identifier' => '0999999999'])
+            ->assertStatus(404)
+            ->assertJsonPath('success', false);
     }
 
     public function test_checkin_page_executes_checkin_successfully(): void
@@ -56,10 +81,28 @@ class TestCheckInViewTest extends TestCase
             'is_mock' => false,
         ]);
 
-        $response->assertOk();
-        $response->assertJson([
-            'success' => true,
+        $response->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('attendances', [
+            'branch_id' => $branch->id,
         ]);
+    }
+
+    public function test_checkin_executes_successfully_using_phone_number(): void
+    {
+        $branch = Branch::where('code', 'KKC')->first();
+
+        $response = $this->postJson('/checkin/check-in', [
+            'identifier' => '0810000001',
+            'lat' => $branch->lat,
+            'lng' => $branch->lng,
+            'accuracy' => 10.0,
+            'is_mock' => false,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true);
 
         $this->assertDatabaseHas('attendances', [
             'branch_id' => $branch->id,
@@ -70,19 +113,17 @@ class TestCheckInViewTest extends TestCase
     {
         $branch = Branch::where('code', 'KKC')->first();
 
-        // พิกัดห่างออกไป 50 กิโลเมตร
+        // พิกัดห่างออกไป 50 กิโลเมตร (เช็คไม่ได้)
         $response = $this->postJson('/checkin/check-in', [
-            'employee_code' => 'KKC-001',
+            'identifier' => '0810000001',
             'lat' => $branch->lat + 0.5,
             'lng' => $branch->lng + 0.5,
             'accuracy' => 10.0,
             'is_mock' => false,
         ]);
 
-        $response->assertStatus(422);
-        $response->assertJson([
-            'success' => false,
-        ]);
+        $response->assertStatus(422)
+            ->assertJson(['success' => false]);
     }
 
     public function test_can_set_and_reset_branch_location_for_testing(): void
@@ -95,10 +136,7 @@ class TestCheckInViewTest extends TestCase
             'lng' => 102.9000000,
         ]);
 
-        $response->assertOk();
-        $response->assertJson([
-            'success' => true,
-        ]);
+        $response->assertOk()->assertJson(['success' => true]);
 
         $this->assertDatabaseHas('branches', [
             'id' => $branch->id,
@@ -106,7 +144,6 @@ class TestCheckInViewTest extends TestCase
             'lng' => 102.9000000,
         ]);
 
-        // Reset
         $resetResponse = $this->postJson('/checkin/reset-branch-location', [
             'branch_id' => $branch->id,
         ]);
@@ -126,15 +163,12 @@ class TestCheckInViewTest extends TestCase
             'employee_code' => 'KKC-001',
             'lat' => $branch->lat,
             'lng' => $branch->lng,
-            'accuracy' => 2000.0, // GPS ความแม่นยำต่ำจากคอมพิวเตอร์
+            'accuracy' => 2000.0,
             'allow_pc_accuracy' => true,
             'is_mock' => false,
         ]);
 
-        $response->assertOk();
-        $response->assertJson([
-            'success' => true,
-        ]);
+        $response->assertOk()->assertJson(['success' => true]);
     }
 
     public function test_can_update_max_accuracy_setting(): void

@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Enums\ProductCategory;
 use App\Enums\StockReason;
 use App\Models\Branch;
 use App\Models\ProductVariant;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\StockThresholdService;
 use Illuminate\Database\Seeder;
 
 class StockLevelSeeder extends Seeder
@@ -81,10 +81,11 @@ class StockLevelSeeder extends Seeder
             'PANTS-024-PLUS-XXL' => 5,
         ];
 
+        $thresholdConfig = StockThresholdService::getConfigMap();
+
         foreach ($branches as $branch) {
             foreach ($variants as $variant) {
-                $isAccessory = in_array($variant->product->category, [ProductCategory::ACCESSORY, ProductCategory::HAT]);
-                $minQty = $isAccessory ? 5 : 7;
+                $minQty = StockThresholdService::getMinQtyForVariant($variant, $thresholdConfig);
 
                 $initialQty = 0;
                 if ($kkcBranch && $branch->id === $kkcBranch->id && isset($kkcInitialMap[$variant->sku])) {

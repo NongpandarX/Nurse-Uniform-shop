@@ -4,39 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>สรุปเวลาเข้างานประจำเดือน — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-gray { background: #e2e8f0; color: #334155; }
-        .btn-gray:hover { background: #cbd5e1; }
-        .card { background: white; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
-        @media (max-width: 768px) {
-            body { display: block; }
-            .main { padding: 1.1rem; }
-            .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'attendances'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <a href="{{ route('admin.attendances.index') }}" class="btn btn-gray" style="margin-bottom: 0.5rem;">← ย้อนกลับไปบันทึกเข้า-ออกงาน</a>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">📊 สรุปเวลาเข้างานประจำเดือน ({{ $month }})</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">รายงานสรุปวันทำงาน วันสาย และวันขาดงานของพนักงานทุกสาขา</p>
-            </div>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="space-y-1.5">
+            <a href="{{ route('admin.attendances.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>กลับไปบันทึกเข้า-ออกงาน</span>
+            </a>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight num">สรุปเวลาเข้างานประจำเดือน ({{ $month }})</h1>
+            <p class="text-sm text-slate-500">รายงานสรุปวันทำงาน วันมาสาย และวันขาดงานของพนักงานทุกสาขา</p>
         </div>
 
-        <div class="card">
-            <p style="color: #64748b; font-size: 0.95rem;">รายงานการทำงานประจำเดือน {{ $month }} พร้อมสำหรับการตรวจสอบและส่งออกข้อมูลรอบเงินเดือน</p>
-        </div>
-    </div>
+        <section class="pos-card p-6">
+            <p class="text-sm text-slate-600 leading-relaxed">
+                รายงานการทำงานประจำเดือน <strong class="text-slate-900 num">{{ $month }}</strong> พร้อมสำหรับการตรวจสอบและส่งออกข้อมูลรอบเงินเดือน
+            </p>
+        </section>
+    </main>
 </body>
 </html>

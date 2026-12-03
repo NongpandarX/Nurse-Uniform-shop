@@ -48,7 +48,7 @@ class StockLevel extends Model
 
     public function isLowStock(): bool
     {
-        return $this->qty > 0 && $this->qty <= $this->min_qty;
+        return $this->min_qty > 0 && $this->qty > 0 && $this->qty <= $this->min_qty;
     }
 
     public function isOutOfStock(): bool
@@ -65,11 +65,13 @@ class StockLevel extends Model
     }
 
     /**
-     * Scope สำหรับสินค้าที่ใกล้หมด (0 < qty <= min_qty)
+     * Scope สำหรับสินค้าที่ใกล้หมด (min_qty > 0 และ 0 < qty <= min_qty)
      */
     public function scopeLowStock(Builder $query): Builder
     {
-        return $query->where('qty', '>', 0)->whereColumn('qty', '<=', 'min_qty');
+        return $query->where('min_qty', '>', 0)
+            ->where('qty', '>', 0)
+            ->whereColumn('qty', '<=', 'min_qty');
     }
 
     /**
@@ -81,10 +83,31 @@ class StockLevel extends Model
     }
 
     /**
-     * Scope สำหรับสินค้าที่ต้องเติมของ (qty <= min_qty)
+     * Scope สำหรับสินค้าที่ต้องเติมของ (min_qty > 0 และ qty <= min_qty)
      */
     public function scopeNeedsRestock(Builder $query): Builder
     {
-        return $query->whereColumn('qty', '<=', 'min_qty');
+        return $query->where('min_qty', '>', 0)
+            ->whereColumn('qty', '<=', 'min_qty');
+    }
+
+    /**
+     * Scope สำหรับสินค้าที่ต้องเติมของจริง (ข้ามรายการที่ยังไม่เคยรับสต็อกเข้าเลย qty=0 ตั้งแต่แรก)
+     */
+    public function scopeActionableRestock(Builder $query): Builder
+    {
+        return $query->where('min_qty', '>', 0)
+            ->whereColumn('qty', '<=', 'min_qty')
+            ->where(function (Builder $q) {
+                $q->where('qty', '>', 0)
+                    ->orWhereNotNull('out_of_stock_alerted_at')
+                    ->orWhereNotNull('last_counted_at')
+                    ->orWhereExists(function ($sub) {
+                        $sub->selectRaw('1')
+                            ->from('stock_movements')
+                            ->whereColumn('stock_movements.branch_id', 'stock_levels.branch_id')
+                            ->whereColumn('stock_movements.variant_id', 'stock_levels.variant_id');
+                    });
+            });
     }
 }

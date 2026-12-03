@@ -4,121 +4,112 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>รายละเอียดบิลขาย — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-gray { background: #e2e8f0; color: #334155; }
-        .btn-gray:hover { background: #cbd5e1; }
-        .card { background: white; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
-        .table-container { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-        .badge-green { background: #dcfce7; color: #15803d; }
-        .badge-blue { background: #e0f2fe; color: #0284c7; }
-        .badge-red { background: #fee2e2; color: #dc2626; }
-        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-        .info-item { display: flex; flex-direction: column; gap: 0.25rem; }
-        .info-label { font-size: 0.8125rem; color: #64748b; }
-        .info-value { font-size: 1rem; font-weight: 600; color: #0f172a; }
-        @media (max-width: 768px) {
-            body { display: block; }
-            .main { padding: 1.1rem; }
-            .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'sales'])
 
-    <div class="main">
-        <div class="header">
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div class="space-y-1.5">
+                <a href="{{ route('admin.sales.orders') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span>กลับไปประวัติบิลขาย</span>
+                </a>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight num">รายละเอียดบิลขาย #{{ $order->order_no }}</h1>
+                <p class="text-sm text-slate-500">สาขา: {{ $order->branch?->name }} · วันที่: {{ $order->paid_at ? $order->paid_at->format('d/m/Y H:i:s น.') : '-' }}</p>
+            </div>
+            <a href="{{ route('pos.receipt', $order->id) }}" target="_blank" class="btn-primary shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span>พิมพ์ใบเสร็จ</span>
+            </a>
+        </div>
+
+        {{-- Order Metadata --}}
+        <section class="pos-card p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-                <a href="{{ route('admin.sales.orders') }}" class="btn btn-gray" style="margin-bottom: 0.5rem;">← ย้อนกลับไปประวัติบิลขาย</a>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">🧾 รายละเอียดบิลขาย #{{ $order->order_number }}</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">สาขา: {{ $order->branch?->name }} | วันที่: {{ $order->paid_at ? $order->paid_at->format('d/m/Y H:i:s น.') : '-' }}</p>
+                <div class="text-xs font-medium text-slate-500">เลขที่คำสั่งซื้อ</div>
+                <div class="mt-1 text-base font-bold text-brand-700 num">{{ $order->order_no }}</div>
             </div>
-        </div>
-
-        <div class="card">
-            <div class="info-grid">
-                <div class="info-item">
-                    <span class="info-label">เลขที่คำสั่งซื้อ</span>
-                    <span class="info-value" style="color: #0284c7;">{{ $order->order_number }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">สาขา</span>
-                    <span class="info-value">{{ $order->branch?->name }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">พนักงานแคชเชียร์</span>
-                    <span class="info-value">{{ $order->cashier?->name ?? '-' }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">วิธีชำระเงิน</span>
-                    <span class="info-value">{{ $order->payment_method === 'qr_scan' ? '📱 สแกน QR' : '💵 เงินสด' }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">สถานะบิล</span>
-                    <div>
-                        @if($order->status === 'paid')
-                            <span class="badge badge-green">ชำระเงินแล้ว</span>
-                        @elseif($order->status === 'cancelled')
-                            <span class="badge badge-red">ยกเลิกแล้ว</span>
-                        @else
-                            <span class="badge badge-blue">{{ $order->status }}</span>
-                        @endif
-                    </div>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">ยอดรวมทั้งสิ้น</span>
-                    <span class="info-value" style="color: #059669; font-size: 1.25rem;">฿{{ number_format($order->total_amount, 2) }}</span>
+            <div>
+                <div class="text-xs font-medium text-slate-500">สาขา</div>
+                <div class="mt-1 text-base font-semibold text-slate-900">{{ $order->branch?->name }}</div>
+            </div>
+            <div>
+                <div class="text-xs font-medium text-slate-500">พนักงานแคชเชียร์</div>
+                <div class="mt-1 text-base font-semibold text-slate-900">{{ $order->seller?->name ?? ($order->user?->name ?? '-') }}</div>
+            </div>
+            <div>
+                <div class="text-xs font-medium text-slate-500">วิธีชำระเงิน</div>
+                <div class="mt-1 text-sm font-semibold text-slate-800">
+                    @if($order->payment_method === 'qr_scan')
+                        สแกน QR พร้อมเพย์
+                    @elseif($order->payment_method === 'qr_cash')
+                        QR หรือเงินสด
+                    @else
+                        เงินสด
+                    @endif
                 </div>
             </div>
-        </div>
+            <div>
+                <div class="text-xs font-medium text-slate-500">สถานะบิล</div>
+                <div class="mt-1">
+                    @if($order->status === 'paid')
+                        <span class="badge-ok">ชำระเงินแล้ว</span>
+                    @elseif($order->status === 'cancelled')
+                        <span class="badge-err">ยกเลิกแล้ว</span>
+                    @else
+                        <span class="badge-info">{{ $order->status }}</span>
+                    @endif
+                </div>
+            </div>
+            <div>
+                <div class="text-xs font-medium text-slate-500">ยอดรวมทั้งสิ้น</div>
+                <div class="mt-1 text-xl font-bold text-emerald-700 num">฿{{ number_format($order->total_amount, 2) }}</div>
+            </div>
+        </section>
 
-        <div class="table-container">
-            <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">รายการสินค้าในบิล</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 50px;">#</th>
-                        <th>สินค้า / ไซส์</th>
-                        <th style="text-align: right;">ราคาต่อหน่วย (บาท)</th>
-                        <th style="text-align: right;">จำนวน (ชิ้น)</th>
-                        <th style="text-align: right;">ยอดรวม (บาท)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($order->items as $idx => $item)
+        {{-- Items Table --}}
+        <section class="pos-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200">
+                <h2 class="text-base font-bold text-slate-900">รายการสินค้าในบิล</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                         <tr>
-                            <td>{{ $idx + 1 }}</td>
-                            <td style="font-weight: 500;">
-                                {{ $item->product_name }}
-                                @if($item->size)
-                                    <span class="badge badge-blue">{{ $item->size }}</span>
-                                @endif
-                            </td>
-                            <td style="text-align: right;">฿{{ number_format($item->unit_price, 2) }}</td>
-                            <td style="text-align: right; font-weight: 600;">{{ $item->quantity }}</td>
-                            <td style="text-align: right; font-weight: 700; color: #059669;">฿{{ number_format($item->subtotal, 2) }}</td>
+                            <th class="px-5 py-3 w-14">#</th>
+                            <th class="px-5 py-3">สินค้า / ไซส์</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">ราคาต่อหน่วย (บาท)</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">จำนวน (ชิ้น)</th>
+                            <th class="px-5 py-3 text-right whitespace-nowrap">ยอดรวม (บาท)</th>
                         </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="4" style="text-align: right; font-size: 1rem;">ยอดรวมสุทธิ:</th>
-                        <th style="text-align: right; font-size: 1.15rem; color: #059669;">฿{{ number_format($order->total_amount, 2) }}</th>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($order->items as $idx => $item)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 text-slate-500 num">{{ $idx + 1 }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900">
+                                    {{ $item->variant_name ?? $item->product_name }}
+                                </td>
+                                <td class="px-5 py-3.5 text-right text-slate-700 num">฿{{ number_format($item->unit_price, 2) }}</td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-slate-900 num">{{ $item->qty }}</td>
+                                <td class="px-5 py-3.5 text-right font-bold text-emerald-700 num">฿{{ number_format($item->subtotal, 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot class="bg-slate-50 border-t border-slate-200">
+                        <tr>
+                            <th colspan="4" class="px-5 py-4 text-right text-sm font-bold text-slate-700">ยอดรวมสุทธิ ({{ $order->total_items }} ชิ้น):</th>
+                            <th class="px-5 py-4 text-right text-lg font-bold text-emerald-700 num">฿{{ number_format($order->total_amount, 2) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

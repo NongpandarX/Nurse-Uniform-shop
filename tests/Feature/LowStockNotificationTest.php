@@ -107,11 +107,12 @@ class LowStockNotificationTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        $variant = ProductVariant::first();
+        // เลือกไซส์หลัก (เช่น S ที่ min_qty = 3) เพื่อทดสอบการลดซ้ำภายในเกณฑ์
+        $variant = ProductVariant::where('sku', 'TOP-001-S')->firstOrFail();
 
-        // ตั้งสต็อก 10 แล้วลดเหลือ 5 (เข้าเกณฑ์เตือนครั้งแรก)
+        // ตั้งสต็อก 10 แล้วลดเหลือ 3 (เข้าเกณฑ์เตือนครั้งแรก <= min_qty 3)
         $this->stockService->change($this->branch->id, $variant->id, 10, StockReason::COUNT);
-        $this->stockService->change($this->branch->id, $variant->id, 5, StockReason::COUNT);
+        $this->stockService->change($this->branch->id, $variant->id, 3, StockReason::COUNT);
 
         $notifCountAfterFirstAlert = AppNotification::where('user_id', $this->admin->id)
             ->where('type', 'low_stock')
@@ -119,8 +120,8 @@ class LowStockNotificationTest extends TestCase
 
         $this->assertGreaterThan(0, $notifCountAfterFirstAlert);
 
-        // ลดเหลือ 4 (ยังคง <= min_qty)
-        $this->stockService->change($this->branch->id, $variant->id, 4, StockReason::COUNT);
+        // ลดเหลือ 2 (ยังคง <= min_qty 3)
+        $this->stockService->change($this->branch->id, $variant->id, 2, StockReason::COUNT);
 
         $notifCountAfterSecondChange = AppNotification::where('user_id', $this->admin->id)
             ->where('type', 'low_stock')
@@ -161,7 +162,7 @@ class LowStockNotificationTest extends TestCase
         $this->assertNull($level->fresh()->low_stock_alerted_at);
 
         // ลดสต็อกลงต่ำกว่า min_qty อีกครั้ง
-        $this->stockService->change($this->branch->id, $variant->id, 3, StockReason::COUNT);
+        $this->stockService->change($this->branch->id, $variant->id, $minQty, StockReason::COUNT);
 
         $secondCount = AppNotification::where('user_id', $this->admin->id)
             ->where('type', 'low_stock')
@@ -316,7 +317,7 @@ class LowStockNotificationTest extends TestCase
      */
     public function test_admin_dashboard_shows_low_stock_and_notifications(): void
     {
-        $variant = ProductVariant::first();
+        $variant = ProductVariant::where('sku', 'TOP-001-S')->firstOrFail();
         $this->stockService->change($this->branch->id, $variant->id, 2, StockReason::COUNT);
 
         $response = $this->actingAs($this->admin)

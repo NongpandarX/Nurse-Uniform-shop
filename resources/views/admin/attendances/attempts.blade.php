@@ -4,96 +4,85 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ประวัติความพยายามเช็คชื่อ — ร้านชุดพยาบาล มินลดา</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
-        body { background: #f8fafc; color: #1e293b; display: flex; min-height: 100vh; }
-        .main { flex: 1; padding: 2rem; overflow-y: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-        .btn { display: inline-flex; align-items: center; gap: 0.35rem; background: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; }
-        .btn:hover { background: #0369a1; }
-        .btn-gray { background: #e2e8f0; color: #334155; }
-        .btn-gray:hover { background: #cbd5e1; }
-        .table-container { background: white; border-radius: 0.75rem; border: 1px solid #e2e8f0; padding: 1.5rem; margin-bottom: 2rem; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-        th, td { padding: 0.75rem; border-bottom: 1px solid #f1f5f9; }
-        th { background: #f8fafc; color: #64748b; font-weight: 600; }
-        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-        .badge-green { background: #dcfce7; color: #15803d; }
-        .badge-blue { background: #e0f2fe; color: #0284c7; }
-        .badge-red { background: #fee2e2; color: #dc2626; }
-        @media (max-width: 768px) {
-            body { display: block; }
-            .main { padding: 1.1rem; }
-            .header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     @include('admin.partials.sidebar', ['active' => 'attendances'])
 
-    <div class="main">
-        <div class="header">
-            <div>
-                <a href="{{ route('admin.attendances.index') }}" class="btn btn-gray" style="margin-bottom: 0.5rem;">← ย้อนกลับไปบันทึกเข้า-ออกงาน</a>
-                <h1 style="font-size: 1.75rem; font-weight: 700;">📡 ประวัติความพยายามเช็คชื่อ (Attendance Attempts)</h1>
-                <p style="color: #64748b; font-size: 0.875rem;">บันทึกทุกครั้งที่มีการกดเช็คชื่อ รวมถึงครั้งที่ไม่ผ่านพิกัด หรือเครื่องยังไม่อนุมัติ</p>
-            </div>
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
+        <div class="space-y-1.5">
+            <a href="{{ route('admin.attendances.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-700">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>กลับไปบันทึกเข้า-ออกงาน</span>
+            </a>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">ประวัติความพยายามเช็คชื่อไม่ผ่าน</h1>
+            <p class="text-sm text-slate-500">บันทึกทุกครั้งที่กดเช็คชื่อแล้วไม่ผ่านพิกัด ความแม่นยำ หรือเงื่อนไขความปลอดภัย</p>
         </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>เวลา</th>
-                        <th>พนักงาน</th>
-                        <th>สาขา</th>
-                        <th>ประเภท</th>
-                        <th>ระยะห่าง</th>
-                        <th>ผลลัพธ์</th>
-                        <th>เหตุผลที่ไม่ผ่าน</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($attempts as $att)
+        <section class="pos-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
                         <tr>
-                            <td style="color: #64748b;">
-                                {{ $att->created_at ? $att->created_at->format('d/m/Y H:i:s น.') : '-' }}
-                            </td>
-                            <td>
-                                <strong>{{ $att->user?->name }}</strong>
-                                <div style="font-size: 0.75rem; color: #64748b;">รหัส: {{ $att->user?->employee_code }}</div>
-                            </td>
-                            <td><span class="badge badge-blue">{{ $att->branch?->name }}</span></td>
-                            <td>{{ $att->attempt_type === 'check_out' ? 'ออกงาน' : 'เข้างาน' }}</td>
-                            <td>{{ $att->distance_m !== null ? number_format($att->distance_m, 1) . ' ม.' : '-' }}</td>
-                            <td>
-                                @if($att->is_success)
-                                    <span class="badge badge-green">สำเร็จ</span>
-                                @else
-                                    <span class="badge badge-red">ปฏิเสธ</span>
-                                @endif
-                            </td>
-                            <td style="color: #dc2626; font-size: 0.8rem;">
-                                {{ $att->reject_reason ?? '-' }}
-                            </td>
+                            <th class="px-5 py-3 whitespace-nowrap">เวลา</th>
+                            <th class="px-5 py-3">พนักงาน</th>
+                            <th class="px-5 py-3 whitespace-nowrap">สาขา</th>
+                            <th class="px-5 py-3 whitespace-nowrap">รายการ</th>
+                            <th class="px-5 py-3 whitespace-nowrap">ระยะห่าง</th>
+                            <th class="px-5 py-3 whitespace-nowrap">ความแม่นยำ</th>
+                            <th class="px-5 py-3">เหตุผลที่ไม่ผ่าน</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" style="text-align: center; color: #94a3b8; padding: 2rem;">
-                                ยังไม่มีข้อมูลความพยายามเช็คชื่อในระบบ
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($attempts as $att)
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 text-slate-500 whitespace-nowrap num">
+                                    {{ $att->created_at ? $att->created_at->format('d/m/Y H:i:s น.') : '-' }}
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <div class="font-semibold text-slate-900">{{ $att->user?->name ?? 'ไม่ทราบ' }}</div>
+                                    <div class="text-xs text-slate-500 num">รหัส: {{ $att->user?->employee_code ?? '-' }}</div>
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    @if($att->branch)
+                                        <span class="badge-info">{{ $att->branch->name }}</span>
+                                    @else
+                                        <span class="badge-neutral">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    @if(str_contains((string) $att->action, 'out'))
+                                        <span class="badge-warn">ออกงาน</span>
+                                    @else
+                                        <span class="badge-info">เข้างาน</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-700 num">{{ $att->distance_m !== null ? number_format($att->distance_m, 1) . ' ม.' : '-' }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-slate-700 num">{{ $att->accuracy !== null ? '±' . number_format($att->accuracy, 1) . ' ม.' : '-' }}</td>
+                                <td class="px-5 py-3.5 text-rose-600 font-semibold text-xs sm:text-sm">
+                                    {{ $att->reason ?? '-' }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="px-5 py-10 text-center text-slate-400">
+                                    ยังไม่มีข้อมูลความพยายามเช็คชื่อที่ไม่ผ่านในระบบ
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
             @if($attempts->hasPages())
-                <div style="margin-top: 1.5rem;">
+                <div class="px-5 py-4 border-t border-slate-200 bg-slate-50/60">
                     {{ $attempts->links() }}
                 </div>
             @endif
-        </div>
-    </div>
+        </section>
+    </main>
 </body>
 </html>

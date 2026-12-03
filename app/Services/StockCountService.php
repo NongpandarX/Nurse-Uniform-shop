@@ -38,7 +38,8 @@ class StockCountService
             );
 
         // ดึง variants ที่เปิดใช้งานทั้งหมด เพื่อรับประกันว่าทุกแบบ/ไซส์มีรายการให้นับ
-        $variants = ProductVariant::where('is_active', true)->get();
+        $variants = ProductVariant::with('product')->where('is_active', true)->get();
+        $thresholdConfig = StockThresholdService::getConfigMap();
 
         // ดึง stock levels ปัจจุบันของสาขานี้
         $currentLevels = StockLevel::withoutGlobalScopes()
@@ -54,7 +55,7 @@ class StockCountService
                     'branch_id' => $branchId,
                     'variant_id' => $variant->id,
                     'qty' => 0,
-                    'min_qty' => 7,
+                    'min_qty' => StockThresholdService::getMinQtyForVariant($variant, $thresholdConfig),
                 ]);
             }
 

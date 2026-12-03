@@ -33,13 +33,14 @@ class PosService
         Branch $branch,
         User $seller,
         array $items,
-        ?string $note = null
+        ?string $note = null,
+        string $paymentMethod = 'qr_cash'
     ): Order {
         if (empty($items)) {
             throw new InvalidArgumentException('กรุณาระบุรายการสินค้าที่ต้องการขายอย่างน้อย 1 รายการ');
         }
 
-        return DB::transaction(function () use ($branch, $seller, $items, $note) {
+        return DB::transaction(function () use ($branch, $seller, $items, $note, $paymentMethod) {
             // 1. ตรวจสอบสต็อกและความถูกต้องของสินค้าทุกรายการก่อน
             $preparedItems = [];
             $totalAmount = 0.00;
@@ -109,7 +110,7 @@ class PosService
                 'user_id' => $seller->id,
                 'total_amount' => $totalAmount,
                 'total_items' => $totalItems,
-                'payment_method' => 'qr_cash',
+                'payment_method' => $paymentMethod,
                 'status' => 'paid',
                 'paid_at' => now(),
                 'note' => $note,

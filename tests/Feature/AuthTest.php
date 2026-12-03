@@ -103,4 +103,30 @@ class AuthTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    public function test_admin_can_logout_via_post_without_419(): void
+    {
+        $admin = User::where('employee_code', 'ADMIN-001')->first();
+
+        $response = $this->actingAs($admin)->post('/logout');
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_admin_can_logout_via_get_without_419(): void
+    {
+        $admin = User::where('employee_code', 'ADMIN-001')->first();
+
+        $response = $this->actingAs($admin)->get('/logout');
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_guest_calling_logout_redirects_cleanly_to_login(): void
+    {
+        $response = $this->post('/logout');
+        $response->assertRedirect(route('login'));
+    }
 }
